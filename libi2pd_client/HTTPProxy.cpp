@@ -196,7 +196,7 @@ namespace proxy
 		{
 			auto js = jumpservices.find (jump);
 			if (js != jumpservices.end())
-				ss << "  <li><a href=\"" << js->second << host << "\">" << js->first << "</a></li>\r\n";
+				ss << "  <li><a href=\"" << js->second << i2p::http::HtmlEscape (host) << "\">" << js->first << "</a></li>\r\n";
 		}
 		ss << "</ul>\r\n";
 		SendProxyError(ss.str ());
@@ -287,7 +287,10 @@ namespace proxy
 		auto pos = jump.find(".b32.i2p");
 		if (pos != std::string::npos)
 		{
+			// must be exactly <base32>.b32.i2p, nothing after it
+			if (pos + 8 != jump.length ()) return false;
 			auto b32 = jump.substr (0, pos);
+			if (b32.length () < 52) return false; // 52 for regular, 56+ for blinded
 			for (auto& ch: b32)
 				if (!i2p::data::IsBase32(ch)) return false;
 			return true;
@@ -413,7 +416,8 @@ namespace proxy
 						std::string full_url = m_RequestURL.to_string();
 						std::stringstream ss;
 						ss << tr("Host %s is <font color=red>already in router's addressbook</font>. <b>Be careful: source of this URL may be harmful!</b> Click here to update record: <a href=\"%s%s%s&update=true\">Continue</a>.",
-							m_RequestURL.host.c_str(), full_url.c_str(), (full_url.find('?') != std::string::npos ? "&i2paddresshelper=" : "?i2paddresshelper="), jump.c_str());
+							i2p::http::HtmlEscape (m_RequestURL.host).c_str(), i2p::http::HtmlEscape (full_url).c_str(),
+							(full_url.find('?') != std::string::npos ? "&i2paddresshelper=" : "?i2paddresshelper="), i2p::http::HtmlEscape (jump).c_str());
 						GenericProxyInfo(tr("Addresshelper forced update rejected"), ss.str());
 					}
 					else // Preventing unauthorized additions to the address book
@@ -422,7 +426,8 @@ namespace proxy
 						std::string full_url = m_RequestURL.to_string();
 						std::stringstream ss;
 						ss << tr("To add host <b>%s</b> in router's addressbook, click here: <a href=\"%s%s%s\">Continue</a>.",
-							m_RequestURL.host.c_str(), full_url.c_str(), (full_url.find('?') != std::string::npos ? "&i2paddresshelper=" : "?i2paddresshelper="), jump.c_str());
+							i2p::http::HtmlEscape (m_RequestURL.host).c_str(), i2p::http::HtmlEscape (full_url).c_str(),
+							(full_url.find('?') != std::string::npos ? "&i2paddresshelper=" : "?i2paddresshelper="), i2p::http::HtmlEscape (jump).c_str());
 						GenericProxyInfo(tr("Addresshelper request"), ss.str());
 					}
 					return true; /* request processed */
@@ -433,7 +438,7 @@ namespace proxy
 				std::string full_url = m_RequestURL.to_string();
 				std::stringstream ss;
 				ss << tr("Host %s added to router's addressbook from helper. Click here to proceed: <a href=\"%s\">Continue</a>.",
-					m_RequestURL.host.c_str(), full_url.c_str());
+					i2p::http::HtmlEscape (m_RequestURL.host).c_str(), i2p::http::HtmlEscape (full_url).c_str());
 				GenericProxyInfo(tr("Addresshelper adding"), ss.str());
 				return true; /* request processed */
 			}
@@ -442,7 +447,8 @@ namespace proxy
 				std::string full_url = m_RequestURL.to_string();
 				std::stringstream ss;
 				ss << tr("Host %s is <font color=red>already in router's addressbook</font>. Click here to update record: <a href=\"%s%s%s&update=true\">Continue</a>.",
-					m_RequestURL.host.c_str(), full_url.c_str(), (full_url.find('?') != std::string::npos ? "&i2paddresshelper=" : "?i2paddresshelper="), jump.c_str());
+					i2p::http::HtmlEscape (m_RequestURL.host).c_str(), i2p::http::HtmlEscape (full_url).c_str(),
+					(full_url.find('?') != std::string::npos ? "&i2paddresshelper=" : "?i2paddresshelper="), i2p::http::HtmlEscape (jump).c_str());
 				GenericProxyInfo(tr("Addresshelper update"), ss.str());
 				return true; /* request processed */
 			}
@@ -553,7 +559,7 @@ namespace proxy
 			else
 			{
 				LogPrint (eLogWarning, "HTTPProxy: Outproxy failure for ", dest_host, ": no outproxy enabled");
-				std::stringstream ss; ss << tr("Host %s is not inside I2P network, but outproxy is not enabled", dest_host.c_str ());
+				std::stringstream ss; ss << tr("Host %s is not inside I2P network, but outproxy is not enabled", i2p::http::HtmlEscape (dest_host).c_str ());
 				GenericProxyError(tr("Outproxy failure"), ss.str());
 			}
 			return true;
