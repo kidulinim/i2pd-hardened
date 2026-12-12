@@ -5,6 +5,8 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 include /usr/share/dpkg/architecture.mk
 
 export DEB_CXXFLAGS_MAINT_APPEND  = -Wall -pedantic
+# i2pd-hardened: without the torrents client, as upstream's own package builds
+export TORRENTS = no
 export DEB_LDFLAGS_MAINT_APPEND =
 
 %:
