@@ -13,6 +13,7 @@
 #include <string>
 #include <string_view>
 #include <memory>
+#include <atomic>
 #include <mutex>
 #include <thread>
 #include <map>
@@ -137,6 +138,10 @@ namespace client
 			std::map<i2p::data::CryptoKeyType, std::shared_ptr<i2p::crypto::LocalEncryptionKey> > m_EncryptionKeys; // last is most preferable
 			uint64_t m_LeaseSetExpirationTime;
 			bool m_IsCreatingLeaseSet, m_IsSameThread;
+			// i2pd-hardened: a LeaseSet update came while the client was creating one;
+			// requested again once the client has answered
+			std::atomic<bool> m_LeaseSetUpdatePending{false};
+			void RequestQueuedLeaseSetUpdate ();
 			boost::asio::steady_timer m_LeaseSetCreationTimer, m_ReadinessCheckTimer;
 			i2p::util::MemoryPoolMt<I2NPMessageBuffer<I2NP_MAX_MESSAGE_SIZE> > m_I2NPMsgsPool;
 	};

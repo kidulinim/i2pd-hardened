@@ -183,7 +183,11 @@ namespace client
 	{
 		if (m_IsCreatingLeaseSet)
 		{
-			LogPrint (eLogInfo, "I2CP: LeaseSet is being created");
+			// i2pd-hardened: upstream dropped this update for good, so the LeaseSet the
+			// client had been asked for (often one lease, from the first tunnel) stayed
+			// published until the next tunnel event, up to 10 minutes
+			m_LeaseSetUpdatePending = true;
+			LogPrint (eLogInfo, "I2CP: LeaseSet is being created, update queued");
 			return;
 		}
 		m_ReadinessCheckTimer.cancel ();
@@ -237,6 +241,18 @@ namespace client
 		auto ls = std::make_shared<i2p::data::LocalLeaseSet> (m_Identity, buf, len);
 		ls->SetExpirationTime (m_LeaseSetExpirationTime);
 		SetLeaseSet (ls);
+		RequestQueuedLeaseSetUpdate ();
+	}
+
+	void I2CPDestination::RequestQueuedLeaseSetUpdate ()
+	{
+		// i2pd-hardened: after the client's LeaseSet is installed, an update queued
+		// meanwhile asks for a new one with the pool's current tunnels
+		if (m_LeaseSetUpdatePending.exchange (false))
+		{
+			LogPrint (eLogInfo, "I2CP: Queued LeaseSet update, requesting a new LeaseSet");
+			SetLeaseSetUpdated (true);
+		}
 	}
 
 	void I2CPDestination::LeaseSet2Created (uint8_t storeType, const uint8_t * buf, size_t len)
@@ -248,6 +264,7 @@ namespace client
 			std::make_shared<i2p::data::LocalLeaseSet2> (storeType, m_Identity, buf, len);
 		ls->SetExpirationTime (m_LeaseSetExpirationTime);
 		SetLeaseSet (ls);
+		RequestQueuedLeaseSetUpdate ();
 	}
 
 	void I2CPDestination::SendMsgTo (const uint8_t * payload, size_t len, const i2p::data::IdentHash& ident, uint32_t nonce)
