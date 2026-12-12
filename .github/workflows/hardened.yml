@@ -1,0 +1,149 @@
+# i2pd-hardened: unit tests and the Debian 13 (trixie) package for amd64 and
+# arm64; on a release tag (e.g. 3.0.0.1-hardened1) a GitHub release with both
+# packages. Upstream's workflows are kept as *.yml-disabled.
+name: i2pd-hardened
+
+on:
+  push:
+    branches: [hardened]
+    tags: ['*-hardened*']
+  pull_request:
+    branches: [hardened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: trixie ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    container: debian:trixie
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential devscripts git ca-certificates
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies (debian/control)
+        run: apt-get build-dep -y --no-install-recommends ./
+
+      - name: Release tag matches debian/changelog
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          v=$(dpkg-parsechangelog -S Version)        # 3.0.0.1-1+hardened1
+          want="${v%%-*}-hardened${v##*+hardened}"   # 3.0.0.1-hardened1
+          echo "tag=$GITHUB_REF_NAME changelog=$v expected tag=$want"
+          test "$GITHUB_REF_NAME" = "$want"
+
+      - name: Unit tests
+        run: |
+          make -j"$(nproc)" libi2pd.a
+          cd tests
+          make -j"$(nproc)"
+          tests=$(sed -n '/^TESTS = /,/^$/p' Makefile | tr -d '\\' | tr ' \t' '\n\n' | grep '^test-')
+          for t in test-ratchet-static-key test-leaseset-verify test-log-stop; do
+            echo "$tests" | grep -qx "$t" || { echo "missing hardened test $t"; exit 1; }
+          done
+          for t in $tests; do
+            echo "== $t"
+            ./"$t"
+          done
+          cd ..
+          make clean
+
+      - name: Build the package
+        run: |
+          dpkg-buildpackage -b -us -uc
+          mkdir -p out
+          cp ../i2pd_*_${{ matrix.arch }}.deb out/
+          ls -l out
+
+      - name: Migration from Debian's i2pd keeps /etc/i2pd
+        run: |
+          # the user's path: Debian's package with edited configuration,
+          # "apt remove" (not purge), then this package
+          apt-get install -y i2pd
+          echo "# hardened-migration-check" >> /etc/i2pd/i2pd.conf
+          echo "# hardened-migration-check" >> /etc/i2pd/tunnels.conf
+          apt-get remove -y i2pd
+          test -f /etc/i2pd/i2pd.conf
+          test -f /etc/i2pd/tunnels.conf
+          # --force-confold: dpkg's default answer (keep yours) when it asks
+          apt-get install -y -o Dpkg::Options::=--force-confold ./out/i2pd_*_${{ matrix.arch }}.deb
+          dpkg-query -W -f='${Version}\n' i2pd | grep '+hardened'
+          grep -q hardened-migration-check /etc/i2pd/i2pd.conf
+          grep -q hardened-migration-check /etc/i2pd/tunnels.conf
+          echo "OK: /etc/i2pd/i2pd.conf and /etc/i2pd/tunnels.conf kept"
+
+      - name: The installed router starts and stops
+        run: |
+          i2pd --version
+          # as the service does (user i2pd, the package's paths); setpriv execs, so $! is i2pd itself
+          setpriv --reuid=i2pd --regid=i2pd --init-groups i2pd --conf=/etc/i2pd/i2pd.conf \
+            --tunconf=/etc/i2pd/tunnels.conf --tunnelsdir=/etc/i2pd/tunnels.conf.d --datadir=/var/lib/i2pd \
+            --log=stdout --loglevel=info > run.log 2>&1 &
+          pid=$!
+          sleep 15
+          kill -0 "$pid"
+          kill -TERM "$pid"
+          for i in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+          if kill -0 "$pid" 2>/dev/null; then echo "router did not stop"; tail -20 run.log; exit 1; fi
+          head -5 run.log
+          echo "OK: started, stopped on SIGTERM"
+
+      - name: Upload the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: i2pd_trixie_${{ matrix.arch }}
+          path: out/*.deb
+
+  release:
+    name: GitHub release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the packages
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum *.deb > SHA256SUMS
+          cat SHA256SUMS
+          cd ..
+          {
+            echo "i2pd ${GITHUB_REF_NAME%-hardened*} with security and robustness fixes, Debian 13 (trixie), amd64 and arm64."
+            echo
+            echo '```'
+            awk 'NR > 1 && /^ -- /{exit} NR > 2' debian/changelog
+            echo '```'
+            echo
+            echo "Install or upgrade (keeps /etc/i2pd): see [HARDENED.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/HARDENED.md)."
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "i2pd-hardened $GITHUB_REF_NAME" --notes-file notes.md

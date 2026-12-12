@@ -1,0 +1,44 @@
+# i2pd-hardened: once a week, compare the upstream base (.hardened/upstream-base)
+# with PurpleI2P's newest release tag and open an issue when a newer one exists.
+name: upstream release check
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compare with upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(awk '{print $1}' .hardened/upstream-base)
+          latest=$(git ls-remote --tags --refs https://github.com/PurpleI2P/i2pd.git \
+            | awk -F/ '{print $3}' | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V | tail -1)
+          echo "base=$base latest upstream release=$latest"
+          newest=$(printf '%s\n%s\n' "$base" "$latest" | sort -V | tail -1)
+          if [ "$latest" = "$base" ] || [ "$newest" != "$latest" ]; then
+            echo "up to date"
+            exit 0
+          fi
+          title="Upstream i2pd $latest released (hardened base: $base)"
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq 'length')
+          if [ "$open" != "0" ]; then
+            echo "issue already open"
+            exit 0
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "PurpleI2P released i2pd $latest; the hardened branch is on $base.
+
+          To do: rebase the hardened commits onto $latest, drop the backports that $latest already contains (de22c170 and 117364a0 are expected in 3.0.1), update .hardened/upstream-base and debian/changelog, tag a new release.
+
+          Upstream: https://github.com/PurpleI2P/i2pd/releases/tag/$latest"
