@@ -1,0 +1,41 @@
+workflow: i2pd-hardened
+run: https://github.com/kidulinim/i2pd-hardened/actions/runs/49031715671 (attempt 1)
+event: push branch hardened
+commit: 323d1ac1e5fd8b961347483ca3bc79ea3f157317
+recorded_utc: 2026-12-12T22:06:36Z
+jobs:
+  trixie amd64: success
+    1. Set up job: success
+    2. Initialize containers: success
+    3. Install build tools: success
+    4. Checkout: success
+    5. Install build dependencies (debian/control): success
+    6. Release tag matches debian/changelog: skipped
+    7. Unit tests: success
+    8. Build the package: success
+    9. Migration from Debian's i2pd keeps /etc/i2pd: success
+    10. The installed router starts and stops: success
+    11. Upload the package: success
+    21. Post Checkout: success
+    22. Stop containers: success
+    23. Complete job: success
+  trixie arm64: success
+    1. Set up job: success
+    2. Initialize containers: success
+    3. Install build tools: success
+    4. Checkout: success
+    5. Install build dependencies (debian/control): success
+    6. Release tag matches debian/changelog: skipped
+    7. Unit tests: success
+    8. Build the package: success
+    9. Migration from Debian's i2pd keeps /etc/i2pd: success
+    10. The installed router starts and stops: success
+    11. Upload the package: success
+    21. Post Checkout: success
+    22. Stop containers: success
+    23. Complete job: success
+  GitHub release: skipped
+markers:
+  trixie amd64: log not available (the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway )
+  trixie arm64: log not available (the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway )
+overall: invalid
