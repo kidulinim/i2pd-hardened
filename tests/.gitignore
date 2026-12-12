@@ -10,3 +10,4 @@
 /test-aeadchacha20poly1305
 /test-blinding
 /test-elligator
+/test-ratchet-static-key

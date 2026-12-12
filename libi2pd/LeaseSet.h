@@ -150,6 +150,12 @@ namespace data
 	const uint16_t LEASESET2_FLAG_UNPUBLISHED_LEASESET = 0x0002;
 	const uint16_t LEASESET2_FLAG_PUBLISHED_ENCRYPTED = 0x0004;
 
+	// i2pd-hardened (from INIM patch 0013): the X25519 static key that ratchet sessions to the owner of ls use
+	// (ECIES-X25519 and the ML-KEM/X25519 hybrids). false if the LeaseSet has no such
+	// key (any other encryption type, or none): callers treat that as a mismatch.
+	// Use it instead of ls.Encrypt (nullptr, key), which is valid only for those types.
+	bool GetRatchetStaticKey (const LeaseSet& ls, uint8_t * key);
+
 	class LeaseSet2: public LeaseSet
 	{
 		public:

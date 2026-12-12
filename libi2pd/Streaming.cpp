@@ -544,8 +544,8 @@ namespace stream
 			{
 				// stream came from ratchets session and static key must match one from LeaseSet
 				uint8_t staticKey[32];
-				m_RemoteLeaseSet->Encrypt (nullptr, staticKey);
-				if (memcmp (packet->from->GetRemoteStaticKey (), staticKey, 32))
+				if (!i2p::data::GetRatchetStaticKey (*m_RemoteLeaseSet, staticKey) || // i2pd-hardened
+					memcmp (packet->from->GetRemoteStaticKey (), staticKey, 32))
 				{
 					LogPrint (eLogError, "Streaming: Remote LeaseSet static key mismatch for stream from ",
 						m_RemoteIdentity->GetIdentHash ().ToBase32 ());
@@ -574,8 +574,8 @@ namespace stream
 				if (m_RemoteLeaseSet)
 				{
 					uint8_t staticKey[32];
-					m_RemoteLeaseSet->Encrypt (nullptr, staticKey);
-					if (memcmp (packet->from->GetRemoteStaticKey (), staticKey, 32))
+					if (!i2p::data::GetRatchetStaticKey (*m_RemoteLeaseSet, staticKey) || // i2pd-hardened
+						memcmp (packet->from->GetRemoteStaticKey (), staticKey, 32))
 					{
 						LogPrint (eLogError, "Streaming: Remote LeaseSet static key mismatch for stream from ",
 							m_RemoteIdentity->GetIdentHash ().ToBase32 ());

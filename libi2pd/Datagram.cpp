@@ -146,8 +146,8 @@ namespace datagram
 			if (ls)
 			{
 				uint8_t staticKey[32];
-				ls->Encrypt (nullptr, staticKey);
-				if (!memcmp (from->GetRemoteStaticKey (), staticKey, 32))
+				if (i2p::data::GetRatchetStaticKey (*ls, staticKey) && // i2pd-hardened
+					!memcmp (from->GetRemoteStaticKey (), staticKey, 32))
 					verified = true;
 				else
 				{
@@ -216,8 +216,8 @@ namespace datagram
 			if (ls)
 			{
 				uint8_t staticKey[32];
-				ls->Encrypt (nullptr, staticKey);
-				if (!memcmp (from->GetRemoteStaticKey (), staticKey, 32))
+				if (i2p::data::GetRatchetStaticKey (*ls, staticKey) && // i2pd-hardened
+					!memcmp (from->GetRemoteStaticKey (), staticKey, 32))
 					verified = true;
 				else
 				{
@@ -307,8 +307,8 @@ namespace datagram
 			if (ls)
 			{
 				uint8_t staticKey[32];
-				ls->Encrypt (nullptr, staticKey);
-				if (!memcmp (from->GetRemoteStaticKey (), staticKey, 32))
+				if (i2p::data::GetRatchetStaticKey (*ls, staticKey) && // i2pd-hardened
+					!memcmp (from->GetRemoteStaticKey (), staticKey, 32))
 				{
 					if (!session)
 					{

@@ -243,6 +243,26 @@ namespace data
 		return false;
 	}
 
+	bool GetRatchetStaticKey (const LeaseSet& ls, uint8_t * key)
+	{
+		// i2pd-hardened (from INIM patch 0013), see LeaseSet.h
+		switch (ls.GetEncryptionType ())
+		{
+			case CRYPTO_KEY_TYPE_ECIES_X25519_AEAD:
+			case CRYPTO_KEY_TYPE_ECIES_MLKEM512_X25519_AEAD:
+			case CRYPTO_KEY_TYPE_ECIES_MLKEM768_X25519_AEAD:
+			case CRYPTO_KEY_TYPE_ECIES_MLKEM1024_X25519_AEAD:
+			{
+				memset (key, 0, 32);
+				ls.Encrypt (nullptr, key); // copies the public key; nothing if no encryptor
+				static const uint8_t zero[32] = {0};
+				return memcmp (key, zero, 32) != 0; // no key written: no binding (an anonymous session has a zero key)
+			}
+			default:
+				return false;
+		}
+	}
+
 	bool LeaseSet::IsExpired () const
 	{
 		if (m_StoreLeases && IsEmpty ()) return true;

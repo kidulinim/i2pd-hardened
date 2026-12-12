@@ -466,8 +466,8 @@ namespace client
 						if (from)
 						{
 							uint8_t pub[32];
-							leaseSet->Encrypt (nullptr, pub);
-							if (!memcmp (from->GetRemoteStaticKey (), pub, 32))
+							if (i2p::data::GetRatchetStaticKey (*leaseSet, pub) && // i2pd-hardened
+								!memcmp (from->GetRemoteStaticKey (), pub, 32))
 								from->SetDestination (leaseSet->GetIdentHash ());
 							else
 							{
