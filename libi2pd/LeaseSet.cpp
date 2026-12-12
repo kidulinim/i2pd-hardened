@@ -595,7 +595,7 @@ namespace data
 			// innerInput = authCookie || subcredential || publishedTimestamp
 			// innerSalt = innerCiphertext[0:32]
 			// keys = HKDF(innerSalt, innerInput, "ELS2_L2K", 44)
-			uint8_t innerInput[68];
+			uint8_t innerInput[68] = {0}; // i2pd-hardened: defined content when no clientCookie_i matches (decrypts to garbage, rejected)
 			size_t authDataLen = ExtractClientAuthData (outerPlainText.data (), lenOuterPlaintext, secret, subcredential, innerInput);
 			if (lenOuterPlaintext < authDataLen + 34) // flag + authData + inner salt + at least one byte of inner plaintext
 			{

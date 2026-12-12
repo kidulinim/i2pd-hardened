@@ -315,7 +315,7 @@ namespace data
 
 		private:
 
-			IdentHash m_StoreHash;
+			IdentHash m_StoreHash{}; // i2pd-hardened: zero, not indeterminate, when the inner layer cannot be read
 			std::shared_ptr<const LocalLeaseSet2> m_InnerLeaseSet;
 	};
 }
