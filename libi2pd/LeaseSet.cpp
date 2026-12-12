@@ -402,12 +402,15 @@ namespace data
 	bool LeaseSet2::VerifySignature (Verifier& verifier, const uint8_t * buf, size_t len, size_t signatureOffset)
 	{
 		if (signatureOffset + verifier->GetSignatureLen () > len) return false;
-		// we assume buf inside DatabaseStore message, so buf[-1] is valid memory
-		// change it for signature verification, and restore back
-		uint8_t c = buf[-1];
-		const_cast<uint8_t *>(buf)[-1] = m_StoreType;
-		bool verified = verifier->Verify (buf - 1, signatureOffset + 1, buf + signatureOffset);
-		const_cast<uint8_t *>(buf)[-1] = c;
+		// i2pd-hardened (from INIM patch 0011): the signed data is [store type][buf up to the
+		// signature]. Upstream wrote the store type into buf[-1] and restored it afterwards;
+		// buf[-1] is outside the allocation when buf is the start of a LeaseSet buffer, as on
+		// the I2CP path (CreateLeaseSet2 of an Encrypted LeaseSet2): a one-byte heap write
+		// and read before the buffer (AddressSanitizer: heap-buffer-overflow).
+		std::vector<uint8_t> signedData (signatureOffset + 1);
+		signedData[0] = m_StoreType;
+		memcpy (signedData.data () + 1, buf, signatureOffset);
+		bool verified = verifier->Verify (signedData.data (), signedData.size (), buf + signatureOffset);
 		if (!verified)
 			LogPrint (eLogWarning, "LeaseSet2: Verification failed");
 		return verified;
