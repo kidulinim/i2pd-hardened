@@ -17,6 +17,7 @@
 #include <chrono>
 #include <memory>
 #include <thread>
+#include <atomic>
 #include <functional>
 #include "Queue.h"
 
@@ -62,7 +63,7 @@ namespace log {
 			i2p::util::Queue<std::shared_ptr<LogMsg> > m_Queue;
 			bool m_HasColors;
 			std::string m_TimeFormat;
-			volatile bool m_IsRunning;
+			std::atomic<bool> m_IsRunning; // i2pd-hardened: read under the queue mutex in Run
 			std::thread * m_Thread;
 
 		private:

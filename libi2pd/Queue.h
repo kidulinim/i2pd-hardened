@@ -90,7 +90,21 @@ namespace util
 				return m_Queue.size ();
 			}
 
-			void WakeUp () { m_NonEmpty.notify_all (); };
+			// i2pd-hardened: wait until an element is queued or stop () is true, both
+			// checked under the queue mutex; with WakeUp () taking the same mutex a stop
+			// request cannot slip in between the check and the wait
+			template<typename Pred>
+			void WaitUntil (Pred stop)
+			{
+				std::unique_lock<std::mutex> l(m_QueueMutex);
+				m_NonEmpty.wait (l, [this, &stop]() { return !m_Queue.empty () || stop (); });
+			}
+
+			void WakeUp ()
+			{
+				std::unique_lock<std::mutex> l(m_QueueMutex); // i2pd-hardened, see WaitUntil
+				m_NonEmpty.notify_all ();
+			}
 
 			Element Get ()
 			{

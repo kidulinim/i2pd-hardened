@@ -91,6 +91,18 @@ namespace log {
 
 	void Log::Stop ()
 	{
+		// i2pd-hardened: stop and join the logging thread first. Upstream flushed
+		// m_LogStream (or called closelog ()) here while that thread could still write
+		// to it or replace it in Reopen () -- a crash or lost lines when Stop () follows
+		// Start () closely.
+		m_IsRunning = false;
+		m_Queue.WakeUp ();
+		if (m_Thread)
+		{
+			m_Thread->join ();
+			delete m_Thread;
+			m_Thread = nullptr;
+		}
 		switch (m_Destination)
 		{
 #ifndef _WIN32
@@ -105,14 +117,6 @@ namespace log {
 			default:
 				/* do nothing */
 				break;
-		}
-		m_IsRunning = false;
-		m_Queue.WakeUp ();
-		if (m_Thread)
-		{
-			m_Thread->join ();
-			delete m_Thread;
-			m_Thread = nullptr;
 		}
 	}
 
@@ -201,9 +205,17 @@ namespace log {
 			while ((msg = m_Queue.Get ()))
 				Process (msg);
 			if (m_LogStream) m_LogStream->flush();
-			if (m_IsRunning)
-				m_Queue.Wait ();
+			// i2pd-hardened: upstream checked m_IsRunning here and then waited without a
+			// condition; a Stop () between the two was a lost wakeup and Stop () joined
+			// this thread forever
+			m_Queue.WaitUntil ([this]() { return !m_IsRunning; });
 		}
+		// i2pd-hardened: write what was queued before Stop (); without this a line
+		// appended just before Stop () is lost
+		std::shared_ptr<LogMsg> msg;
+		while ((msg = m_Queue.Get ()))
+			Process (msg);
+		if (m_LogStream) m_LogStream->flush();
 	}
 
 	void Log::Append(std::shared_ptr<i2p::log::LogMsg> & msg)
