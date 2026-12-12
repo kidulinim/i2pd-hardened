@@ -1,3 +1,5 @@
+> **i2pd-hardened**: this repository's `hardened` branch is i2pd 3.0.0.1 with security and robustness fixes, packaged for Debian 13 (amd64, arm64). Not affiliated with or endorsed by the PurpleI2P project. See [HARDENED.md](HARDENED.md).
+
 [![GitHub release](https://img.shields.io/github/release/PurpleI2P/i2pd.svg?label=latest%20release)](https://github.com/PurpleI2P/i2pd/releases/latest)
 [![Snapcraft release](https://snapcraft.io/i2pd/badge.svg)](https://snapcraft.io/i2pd)
 [![License](https://img.shields.io/github/license/PurpleI2P/i2pd.svg)](https://github.com/PurpleI2P/i2pd/blob/openssl/LICENSE)
