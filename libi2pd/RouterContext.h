@@ -13,6 +13,7 @@
 #include <string>
 #include <memory>
 #include <unordered_set>
+#include <atomic>
 #include <utility> // for C++20 with boost < 1.81
 #include <boost/asio.hpp>
 #include "Identity.h"
@@ -170,6 +171,7 @@ namespace garlic
 			void SetBandwidth (char L); /* by letter */
 			void SetShareRatio (int percents); // 0 - 100
 			bool AcceptsTunnels () const { return m_AcceptsTunnels; };
+			// i2pd-hardened: a lock-free atomic store; the SIGINT handler calls this (graceful shutdown)
 			void SetAcceptsTunnels (bool acceptsTunnels) { m_AcceptsTunnels = acceptsTunnels; };
 			int GetCongestionLevel (bool longTerm) const;
 			bool SupportsV6 () const { return m_RouterInfo.IsV6 (); };
@@ -251,10 +253,11 @@ namespace garlic
 			std::shared_ptr<i2p::crypto::CryptoKeyDecryptor> m_Decryptor, m_TunnelDecryptor;
 			std::shared_ptr<i2p::garlic::RouterIncomingRatchetSession> m_ECIESSession;
 			uint64_t m_LastUpdateTime; // in seconds
-			bool m_AcceptsTunnels, m_IsFloodfill;
+			std::atomic<bool> m_AcceptsTunnels; // i2pd-hardened: read by the transit thread for every build request record
+			bool m_IsFloodfill;
 			uint64_t m_StartupTime; // monotonic seconds
 			uint64_t m_BandwidthLimit; // allowed bandwidth
-			int m_ShareRatio;
+			std::atomic<int> m_ShareRatio; // i2pd-hardened: changed at run time (web console, I2PControl)
 			RouterStatus m_Status, m_StatusV6;
 			RouterError m_Error, m_ErrorV6;
 			bool m_Testing, m_TestingV6;

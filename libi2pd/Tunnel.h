@@ -19,6 +19,7 @@
 #include <mutex>
 #include <memory>
 #include <random>
+#include <atomic>
 #include "util.h"
 #include "Queue.h"
 #include "Crypto.h"
@@ -251,7 +252,7 @@ namespace tunnel
 
 			void SetMaxNumTransitTunnels (uint32_t maxNumTransitTunnels);
 			uint32_t GetMaxNumTransitTunnels () const { return m_MaxNumTransitTunnels; };
-			int GetCongestionLevel() const { return m_MaxNumTransitTunnels ? CONGESTION_LEVEL_FULL * m_TransitTunnels.GetNumTransitTunnels () / m_MaxNumTransitTunnels : CONGESTION_LEVEL_FULL; }
+			int GetCongestionLevel() const { uint32_t m = m_MaxNumTransitTunnels; return m ? CONGESTION_LEVEL_FULL * m_TransitTunnels.GetNumTransitTunnels () / m : CONGESTION_LEVEL_FULL; } // i2pd-hardened: one load
 			std::mt19937& GetRng () { return m_Rng; }
 
 		private:
@@ -317,7 +318,7 @@ namespace tunnel
 			std::list<std::shared_ptr<TunnelPool>> m_Pools;
 			std::shared_ptr<TunnelPool> m_ExploratoryPool;
 			i2p::util::Queue<std::shared_ptr<I2NPMessage> > m_Queue;
-			uint32_t m_MaxNumTransitTunnels;
+			std::atomic<uint32_t> m_MaxNumTransitTunnels; // i2pd-hardened: changed at run time (web console, I2PControl)
 			// count of tunnels for total TCSR algorithm
 			int m_TotalNumSuccesiveTunnelCreations, m_TotalNumFailedTunnelCreations;
 			double m_TunnelCreationSuccessRate;
