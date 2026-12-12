@@ -5,7 +5,8 @@ name: i2pd-hardened
 
 on:
   push:
-    branches: [hardened]
+    # update/* : work branches, tested (and recorded) before they replace hardened, see MAINTAINING.md
+    branches: [hardened, 'update/**']
     tags: ['*-hardened*']
   pull_request:
     branches: [hardened]

@@ -79,6 +79,8 @@ configuration, `apt remove`, this package, the edits still there.
 
 ## Updates
 
+How the fixes are kept across upstream releases, and how to add one: [MAINTAINING.md](MAINTAINING.md).
+
 Each release is a tag `<upstream version>-hardened<n>` with the package version
 `<upstream version>-1+hardened<n>`. With `apt-mark hold i2pd` in place, upgrade
 with `sudo apt-mark unhold i2pd && sudo apt install ./i2pd_<new version>_<arch>.deb && sudo apt-mark hold i2pd`.
