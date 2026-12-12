@@ -1,0 +1,16 @@
+# i2pd-hardened: text that each job's own output must contain, checked by
+# .hardened/ci-evidence.sh (the CI evidence job). Format: job name|when|text
+#   when: "always" on every run, "tag" only on release tags.
+trixie amd64|always|test-ratchet-static-key: all checks passed
+trixie amd64|always|test-leaseset-verify: all checks passed (4 checks)
+trixie amd64|always|test-log-stop: all checks passed (3 checks)
+trixie amd64|always|dpkg-deb: building package 'i2pd'
+trixie amd64|always|OK: /etc/i2pd/i2pd.conf and /etc/i2pd/tunnels.conf kept
+trixie amd64|always|OK: started, stopped on SIGTERM
+trixie arm64|always|test-ratchet-static-key: all checks passed
+trixie arm64|always|test-leaseset-verify: all checks passed (4 checks)
+trixie arm64|always|test-log-stop: all checks passed (3 checks)
+trixie arm64|always|dpkg-deb: building package 'i2pd'
+trixie arm64|always|OK: /etc/i2pd/i2pd.conf and /etc/i2pd/tunnels.conf kept
+trixie arm64|always|OK: started, stopped on SIGTERM
+GitHub release|tag|github.com/kidulinim/i2pd-hardened/releases/tag/

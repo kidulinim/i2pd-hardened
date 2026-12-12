@@ -19,6 +19,10 @@ The Android app with this core is
 - Branch `hardened`: the upstream history up to the base, then the commits
   below. Upstream's own workflows are kept as `*.yml-disabled`; this
   repository's CI is [hardened.yml](.github/workflows/hardened.yml).
+- Every CI run is recorded on the `ci-evidence` branch: the full log of each
+  job, its steps and the checked markers
+  ([.hardened/evidence-markers](.hardened/evidence-markers)), with an index in
+  `STATUS.md`. A run is green only when that record is valid.
 - A weekly job ([upstream-check.yml](.github/workflows/upstream-check.yml))
   opens an issue when PurpleI2P releases a newer version; the commits are then
   rebased onto it.

@@ -71,6 +71,7 @@ jobs:
           mkdir -p out
           cp ../i2pd_*_${{ matrix.arch }}.deb out/
           ls -l out
+          sha256sum out/*.deb
 
       - name: Migration from Debian's i2pd keeps /etc/i2pd
         run: |
@@ -101,8 +102,8 @@ jobs:
           kill -0 "$pid"
           kill -TERM "$pid"
           for i in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-          if kill -0 "$pid" 2>/dev/null; then echo "router did not stop"; tail -20 run.log; exit 1; fi
-          head -5 run.log
+          if kill -0 "$pid" 2>/dev/null; then echo "router did not stop"; cat run.log; exit 1; fi
+          cat run.log
           echo "OK: started, stopped on SIGTERM"
 
       - name: Upload the package
@@ -147,3 +148,26 @@ jobs:
           } > notes.md
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
             --title "i2pd-hardened $GITHUB_REF_NAME" --notes-file notes.md
+
+  # Every run (not PRs) is recorded on the ci-evidence branch: the full log of
+  # each job, its steps, the markers of .hardened/evidence-markers, overall.
+  # Readable with "git fetch https://github.com/<repo>.git ci-evidence".
+  evidence:
+    name: CI evidence
+    needs: [build, release]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .hardened
+          persist-credentials: false
+
+      - name: Record the run on the ci-evidence branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .hardened/ci-evidence.sh
