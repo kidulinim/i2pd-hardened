@@ -20,9 +20,12 @@
 # Lines of the step scripts themselves (GitHub prints them in the log) are
 # not searched, so "echo OK" in a script does not count as its output.
 #
+# Markers must not contain the value of any secret of the repository: GitHub
+# replaces it with *** in every log (and in step names).
+#
 # Env (set by Actions): GH_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID,
 # GITHUB_RUN_ATTEMPT, GITHUB_SHA, GITHUB_REF_NAME, GITHUB_REF_TYPE,
-# GITHUB_EVENT_NAME, GITHUB_WORKFLOW, GITHUB_SERVER_URL.
+# GITHUB_EVENT_NAME, GITHUB_WORKFLOW, GITHUB_SERVER_URL, GITHUB_API_URL.
 # EVIDENCE_REMOTE overrides the push URL (local tests).
 set -euo pipefail
 
@@ -31,6 +34,7 @@ run=$GITHUB_RUN_ID
 attempt=${GITHUB_RUN_ATTEMPT:-1}
 sha=$GITHUB_SHA
 server=${GITHUB_SERVER_URL:-https://github.com}
+api=${GITHUB_API_URL:-https://api.github.com}
 run_url="$server/$repo/actions/runs/$run"
 markers_file="$PWD/.hardened/evidence-markers"
 dest="runs/$sha/$run-$attempt"
@@ -41,8 +45,19 @@ trap 'rm -rf "$work"' EXIT
 out="$work/$dest"
 mkdir -p "$out"
 
-gh api --paginate "repos/$repo/actions/runs/$run/attempts/$attempt/jobs?per_page=100" < /dev/null \
-  | jq -s '[.[].jobs[]]' > "$work/jobs.json"
+# GitHub's REST API through curl, not gh: gh 2.8x refuses to output a response
+# with terminal escape sequences, and job logs have them (colours of apt, Gradle).
+# curl does not send the Authorization header on to the log's storage host.
+ghapi() {  # <path> <output file>
+  curl -sSfL --retry 3 --retry-delay 5 \
+    -H "Authorization: Bearer $GH_TOKEN" \
+    -H "Accept: application/vnd.github+json" \
+    -H "X-GitHub-Api-Version: 2022-11-28" \
+    -o "$2" "$api/$1" < /dev/null
+}
+
+ghapi "repos/$repo/actions/runs/$run/attempts/$attempt/jobs?per_page=100" "$work/jobs.raw"
+jq '.jobs' "$work/jobs.raw" > "$work/jobs.json"
 
 # the finished jobs; this job is still in progress and is left out
 jq -c '.[] | select(.status == "completed")' "$work/jobs.json" > "$work/finished.jsonl"
@@ -73,7 +88,7 @@ while read -r job; do
   # the log appears a few seconds after the job finished
   got=0
   for try in 1 2 3 4 5 6; do
-    if gh api "repos/$repo/actions/jobs/$id/logs" < /dev/null > "$out/$file" 2> "$work/err" && [ -s "$out/$file" ]; then
+    if ghapi "repos/$repo/actions/jobs/$id/logs" "$out/$file" 2> "$work/err" && [ -s "$out/$file" ]; then
       got=1
       break
     fi
@@ -85,9 +100,11 @@ while read -r job; do
     continue
   fi
 
-  # the job's own output: no timestamps, no "Run" groups (the step scripts)
+  # the job's own output: no timestamps, no "Run" groups (the step scripts),
+  # no terminal escape sequences (the stored log keeps them)
   awk '/##\[group\]Run /{skip=1} skip && /##\[endgroup\]/{skip=0; next} !skip' "$out/$file" \
-    | sed -E 's/^\xEF\xBB\xBF//; s/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z ?//' > "$work/output.txt"
+    | sed -E 's/^\xEF\xBB\xBF//; s/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z ?//; s/\x1B\[[0-9;?]*[ -\/]*[@-~]//g' \
+    > "$work/output.txt"
 
   [ -f "$markers_file" ] || continue
   while IFS='|' read -r mjob when marker; do
