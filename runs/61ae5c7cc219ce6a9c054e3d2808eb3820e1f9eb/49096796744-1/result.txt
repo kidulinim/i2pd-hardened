@@ -1,0 +1,51 @@
+workflow: i2pd-hardened
+run: https://github.com/kidulinim/i2pd-hardened/actions/runs/49096796744 (attempt 1)
+event: push branch hardened
+commit: 61ae5c7cc219ce6a9c054e3d2808eb3820e1f9eb
+recorded_utc: 2026-12-13T10:18:05Z
+jobs:
+  trixie amd64: success
+    1. Set up job: success
+    2. Initialize containers: success
+    3. Install build tools: success
+    4. Checkout: success
+    5. Install build dependencies (debian/control): success
+    6. Release tag matches debian/changelog: skipped
+    7. Unit tests: success
+    8. Build the package: success
+    9. Migration from Debian's i2pd keeps /etc/i2pd: success
+    10. The installed router starts and stops: success
+    11. Upload the package: success
+    21. Post Checkout: success
+    22. Stop containers: success
+    23. Complete job: success
+  trixie arm64: success
+    1. Set up job: success
+    2. Initialize containers: success
+    3. Install build tools: success
+    4. Checkout: success
+    5. Install build dependencies (debian/control): success
+    6. Release tag matches debian/changelog: skipped
+    7. Unit tests: success
+    8. Build the package: success
+    9. Migration from Debian's i2pd keeps /etc/i2pd: success
+    10. The installed router starts and stops: success
+    11. Upload the package: success
+    21. Post Checkout: success
+    22. Stop containers: success
+    23. Complete job: success
+  GitHub release: skipped
+markers:
+  ok      trixie amd64: test-ratchet-static-key: all checks passed
+  ok      trixie amd64: test-leaseset-verify: all checks passed (4 checks)
+  ok      trixie amd64: test-log-stop: all checks passed (3 checks)
+  ok      trixie amd64: dpkg-deb: building package 'i2pd'
+  ok      trixie amd64: OK: /etc/i2pd/i2pd.conf and /etc/i2pd/tunnels.conf kept
+  ok      trixie amd64: OK: started, stopped on SIGTERM
+  ok      trixie arm64: test-ratchet-static-key: all checks passed
+  ok      trixie arm64: test-leaseset-verify: all checks passed (4 checks)
+  ok      trixie arm64: test-log-stop: all checks passed (3 checks)
+  ok      trixie arm64: dpkg-deb: building package 'i2pd'
+  ok      trixie arm64: OK: /etc/i2pd/i2pd.conf and /etc/i2pd/tunnels.conf kept
+  ok      trixie arm64: OK: started, stopped on SIGTERM
+overall: success
