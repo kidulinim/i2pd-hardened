@@ -17,9 +17,11 @@ this repository's releases and has its own MAINTAINING.md.
 - On a new upstream release, our commits are moved onto it (procedure B) and `hardened` is
   replaced. Every released state keeps its release tag, so no built version is lost.
 - The reason for each change is in its commit message: the bug, the fix, the test and where it
-  came from. HARDENED.md has the summary table. The fixes come from the i2pd fork of INIM
+  came from. HARDENED.md has the summary tables. Our own fixes come from the i2pd fork of INIM
   ([kidulinim/inim](https://github.com/kidulinim/inim), `i2pd-fork/patches/`), and each commit
   message names its INIM patch.
+- Fixes that upstream has in its development branch but not in a release are cherry-picked with
+  `-x`: the author is kept and the message ends with `(cherry picked from commit <sha>)`.
 
 ## Our commits and when each one can go
 
@@ -27,15 +29,26 @@ Find them with `git log --format='%h %s' <base>..hardened`.
 
 | Commit subject | Kind | Keep until | How to check the new upstream release |
 |---|---|---|---|
-| libi2pd_client: fix overflows and crashes in i2cp, socks, and sam | backport of upstream `de22c170` | an upstream release contains it | `git merge-base --is-ancestor de22c170 <new tag>` succeeds → drop |
-| size DatabaseStore message to leaseset length | backport of upstream `117364a0` | an upstream release contains it | `git merge-base --is-ancestor 117364a0 <new tag>` succeeds → drop |
+| every commit with `(cherry picked from commit <sha>)` in its message | backport from upstream's development branch | an upstream release contains it | the command below; `in <new tag>` → drop |
+| ECIES-X25519: a New Session is taken once and only if it is recent | own fix, `tests/test-new-session-replay` | upstream refuses a New Session whose ephemeral key it has seen or whose DateTime is more than 5 minutes behind or 2 minutes ahead | read `ECIESX25519AEADRatchetSession::HandleNewIncomingSession` |
+| ECIES-X25519: both sides agree on a session | own fix, `tests/test-ratchet-sync` | upstream still receives over a session whose reply was not answered for longer than `ECIESX25519_RESTART_TIMEOUT`, and removes only the session that ended | read `CheckExpired`, `GarlicDestination::CleanupExpiredTags`, `RemoveECIESx25519Session` |
 | Read a remote LeaseSet's static key only for X25519-based key types | own fix, `tests/test-ratchet-static-key` | upstream checks the encryption type before it reads a remote LeaseSet's static key | the call sites the commit changes in `Datagram.cpp`, `Streaming.cpp`, `Destination.cpp` |
 | LeaseSet2::VerifySignature: do not touch the byte before the buffer | own fix, `tests/test-leaseset-verify` | upstream's `LeaseSet2::VerifySignature` no longer writes `buf[-1]` | read the function |
 | Encrypted LeaseSet2: no reads of uninitialised memory | own fix, no test | `innerInput` in `LeaseSet2::ReadFromBufferEncrypted` and `m_StoreHash` are initialised upstream | read both |
 | I2CP: queue a LeaseSet update that comes while the client creates one | own fix, tested on the INIM stand (mode `lsq1`) | upstream's I2CP no longer drops a LeaseSet update that arrives during `PostCreateNewLeaseSet` | read `I2CPDestination` in `I2CP.cpp` |
 | Log: no lost wakeup, no racing flush, no lost last lines on stop | own fix, `tests/test-log-stop` | upstream waits with a predicate under the mutex in `util::Queue`, joins before the flush in `Log::Stop`, drains after the loop in `Log::Run` | read `Queue.h`, `Log.cpp` |
 | Transit settings: atomics for the values other threads change | own fix, no test | the fields named in the commit (`RouterContext.h`, `Tunnel.h`) are atomics upstream | read the headers |
-| debian: …, CI: …, HARDENED.md …, MAINTAINING.md … | packaging, CI, docs | always | — |
+| Tunnels do not keep a transport session after its server is gone | own fix, no unit test | upstream's `TunnelTransportSender::m_PendingTransport` no longer owns the session after `Transports::Stop` | read `TunnelBase.h`, `Transports::SendMessages` |
+| debian: …, CI: …, `<version>-hardened<n>: …`, HARDENED.md …, MAINTAINING.md … | packaging, CI, docs | always | — |
+
+Which backports an upstream release has:
+
+```sh
+git log --reverse --format='%h%x09%s%x09%b' <base>..hardened | grep -oE '^[0-9a-f]{7,}	[^	]*|picked from commit [0-9a-f]{40}' |
+  while read -r line; do case "$line" in
+    picked*) git merge-base --is-ancestor "${line##* }" <new tag> && echo "in <new tag>: $c" || echo "KEEP: $c" ;;
+    *) c=$line ;; esac; done
+```
 
 When upstream fixes a bug that one of our commits fixes, drop our fix and keep our test if it
 still applies. A test that calls a function only our fix adds must be rewritten against
@@ -53,7 +66,11 @@ upstream's code, or dropped with the reason written in the commit message.
 4. The criteria (the tests, `.hardened/evidence-markers`) are set before a run. After a red run
    they change only by the owner's decision, with the reason in the commit message, and never
    just to turn the run green.
-5. Every own fix needs:
+5. A backport is taken only if it fixes a bug that the base has and a user can meet. Take it with
+   `git cherry-pick -x <sha>`, look for later upstream commits that correct it, and add it to the
+   second table of HARDENED.md. Features, refactoring and tuning wait for upstream's release.
+
+   Every own fix needs:
    - a commit message: what was wrong, the fix, how it is tested, where it came from;
    - a test that fails on the code before the fix, where a test is possible: add it to
      `tests/Makefile` (TESTS), to the list of required tests in the `Unit tests` step of

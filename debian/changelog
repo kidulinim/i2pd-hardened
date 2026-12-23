@@ -1,3 +1,21 @@
+i2pd (3.0.0.1-1+hardened2) trixie; urgency=medium
+
+  * i2pd-hardened, on upstream 3.0.0.1. New fixes of our own (HARDENED.md):
+    - a New Session (ECIES-X25519) is taken once and only if it is recent:
+      a router on its way could have it accepted again
+    - ECIES-X25519 sessions: what the peer sends over a session whose reply
+      it did not answer in 15 s is still taken; the end of one session does
+      not remove another one
+    - no use after free of a transport session when the router stops
+  * 49 fixes taken from upstream's development branch, up to 164471a6
+    (2026-12-23), none of them in a release yet (list in HARDENED.md):
+    reads past the end of what a peer sent, checks of remote LeaseSets,
+    garlic messages and SSU2, signature and key checks, script injection
+    into the HTTP proxy's and the web console's pages, I2CP length checks,
+    data races and use after free.
+
+ -- kidulinim <kidulinim@users.noreply.github.com>  Wed, 23 Dec 2026 14:15:45 +0000
+
 i2pd (3.0.0.1-1+hardened1) trixie; urgency=medium
 
   * i2pd-hardened: upstream 3.0.0.1 with security and robustness fixes

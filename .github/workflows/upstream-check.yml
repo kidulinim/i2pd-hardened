@@ -39,6 +39,6 @@ jobs:
           fi
           gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "PurpleI2P released i2pd $latest; the hardened branch is on $base.
 
-          To do: MAINTAINING.md, procedure B (move our commits onto $latest, drop what $latest already has: the backports de22c170 and 117364a0 are expected in 3.0.1, check every own fix with the table there), then procedure C (release) and the Android app's core update.
+          To do: MAINTAINING.md, procedure B (move our commits onto $latest, drop what $latest already has: the command after the table there lists the backports it has; check every own fix with the table), then procedure C (release) and the Android app's core update.
 
           Upstream: https://github.com/PurpleI2P/i2pd/releases/tag/$latest"

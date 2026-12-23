@@ -56,7 +56,8 @@ jobs:
           cd tests
           make -j"$(nproc)"
           tests=$(sed -n '/^TESTS = /,/^$/p' Makefile | tr -d '\\' | tr ' \t' '\n\n' | grep '^test-')
-          for t in test-ratchet-static-key test-leaseset-verify test-log-stop; do
+          for t in test-ratchet-static-key test-leaseset-verify test-log-stop \
+                   test-new-session-replay test-ratchet-sync; do
             echo "$tests" | grep -qx "$t" || { echo "missing hardened test $t"; exit 1; }
           done
           for t in $tests; do
