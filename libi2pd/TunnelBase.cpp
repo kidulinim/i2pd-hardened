@@ -27,7 +27,7 @@ namespace tunnel
 				if (m_PendingTransport.wait_for(std::chrono::seconds(0)) == std::future_status::ready) 
 				{	
 					// pending request complete
-					currentTransport = m_PendingTransport.get (); // take transports used in pending request
+					currentTransport = m_PendingTransport.get ().lock (); // take transports used in pending request
 					if (currentTransport)
 					{	
 						if (currentTransport->IsEstablished ()) 
@@ -65,7 +65,7 @@ namespace tunnel
 	{
 		m_CurrentTransport.reset ();
 		if (m_PendingTransport.valid ())
-			m_PendingTransport = std::future<std::shared_ptr<i2p::transport::TransportSession> >();
+			m_PendingTransport = std::future<std::weak_ptr<i2p::transport::TransportSession> >();
 	}	
 }
 }

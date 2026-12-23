@@ -100,7 +100,7 @@ namespace tunnel
 		private:
 			
 			std::weak_ptr<i2p::transport::TransportSession> m_CurrentTransport;
-			std::future<std::shared_ptr<i2p::transport::TransportSession> > m_PendingTransport;
+			std::future<std::weak_ptr<i2p::transport::TransportSession> > m_PendingTransport;
 	};	
 }
 }
