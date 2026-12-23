@@ -782,7 +782,8 @@ namespace garlic
 				if (it != m_ECIESx25519Sessions.end ())
 				{
 					session = it->second;
-					if (session->IsInactive (i2p::util::GetSecondsSinceEpoch ()))
+					auto ts = i2p::util::GetSecondsSinceEpoch ();
+					if (session->IsInactive (ts) || session->IsReplyOverdue (ts)) // i2pd-hardened: overdue, the peer might not have it
 					{
 						LogPrint (eLogDebug, "Garlic: Session restarted");
 						requestNewIfNotFound = true; // it's not a new session
@@ -877,7 +878,10 @@ namespace garlic
 		{
 			if (it->second->CheckExpired (ts))
 			{
-				it->second->Terminate ();
+				if (it->second->IsReplyUnanswered ()) // i2pd-hardened: still received over
+					it->second->Detach ();
+				else
+					it->second->Terminate ();
 				it = m_ECIESx25519Sessions.erase (it);
 			}
 			else
@@ -1127,7 +1131,13 @@ namespace garlic
 		auto it = m_ECIESx25519Sessions.find (staticKeyTag);
 		if (it != m_ECIESx25519Sessions.end ())
 		{
-			if (it->second->CanBeRestarted (i2p::util::GetSecondsSinceEpoch ()))
+			auto ts = i2p::util::GetSecondsSinceEpoch ();
+			if (it->second->IsReplyOverdue (ts)) // i2pd-hardened: still received over
+			{
+				it->second->Detach ();
+				m_ECIESx25519Sessions.erase (it);
+			}
+			else if (it->second->CanBeRestarted (ts))
 			{
 				it->second->Terminate (); // detach
 				m_ECIESx25519Sessions.erase (it);
@@ -1162,10 +1172,24 @@ namespace garlic
 		}
 	}
 
-	void GarlicDestination::RemoveECIESx25519Session (const uint8_t * staticKey)
+	bool GarlicDestination::ConfirmECIESx25519Session (const uint8_t * staticKey, ECIESX25519AEADRatchetSessionPtr session)
+	{
+		if (!session->IsReceiving ()) return false;
+		auto [it, inserted] = m_ECIESx25519Sessions.emplace (staticKey, session);
+		if (!inserted && it->second != session)
+		{
+			if (it->second->IsEstablished ()) return false;
+			it->second->Detach ();
+			it->second = session;
+		}
+		session->Attach ();
+		return true;
+	}
+
+	void GarlicDestination::RemoveECIESx25519Session (const uint8_t * staticKey, const ECIESX25519AEADRatchetSession * session)
 	{
 		auto it = m_ECIESx25519Sessions.find (staticKey);
-		if (it != m_ECIESx25519Sessions.end ())
+		if (it != m_ECIESx25519Sessions.end () && it->second.get () == session)
 		{
 			it->second->Terminate ();
 			m_ECIESx25519Sessions.erase (it);

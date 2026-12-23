@@ -130,7 +130,7 @@ namespace garlic
 
 	bool ReceiveRatchetTagSet::IsSessionTerminated () const
 	{
-		return !m_Session || m_Session->IsTerminated ();
+		return !m_Session || !m_Session->IsReceiving ();
 	}
 
 
@@ -462,7 +462,7 @@ namespace garlic
 				case eECIESx25519BlkTermination:
 					LogPrint (eLogDebug, "Garlic: Termination");
 					if (GetOwner ())
-						GetOwner ()->RemoveECIESx25519Session (m_RemoteStaticKey);
+						GetOwner ()->RemoveECIESx25519Session (m_RemoteStaticKey, this);
 					if (receiveTagset) receiveTagset->Expire ();
 				break;
 				case eECIESx25519BlkDateTime:
@@ -748,6 +748,7 @@ namespace garlic
 		auto receiveTagset = std::make_shared<ReceiveRatchetTagSet>(shared_from_this());
 		receiveTagset->DHInitialize (m_CK, keydata); // tagset_ab = DH_INITIALIZE(chainKey, k_ab)
 		receiveTagset->NextSessionTagRatchet ();
+		receiveTagset->Expire (); // i2pd-hardened: unless the peer answers
 		m_SendTagset = std::make_shared<RatchetTagSet>();
 		m_SendTagset->DHInitialize (m_CK, keydata + 32); // tagset_ba = DH_INITIALIZE(chainKey, k_ba)
 		m_SendTagset->NextSessionTagRatchet ();
@@ -927,6 +928,10 @@ namespace garlic
 			m_SessionCreatedTimestamp = i2p::util::GetSecondsSinceEpoch ();
 			GetOwner ()->AddECIESx25519Session (m_RemoteStaticKey, shared_from_this ());
 		}
+		// i2pd-hardened (ECIES spec, "Ratchet-layer responses"): a New Session Reply asks for a
+		// response: until our first message over the session the peer does not hold it as
+		// established. Where there is a response timer (I2CP) an empty one goes if nothing else does.
+		m_IsReplyConfirmRequired = true;
 		HandlePayload (buf, len - 16, nullptr, 0);
 
 		// we have received reply to NS with LeaseSet in it
@@ -947,9 +952,10 @@ namespace garlic
 		if (!tag)
 		{
 			LogPrint (eLogError, "Garlic: Can't create new ECIES-X25519-AEAD-Ratchet tag for send tagset");
-			owner->RemoveECIESx25519Session (m_RemoteStaticKey);
+			owner->RemoveECIESx25519Session (m_RemoteStaticKey, this);
 			return false;
 		}
+		m_IsReplyConfirmRequired = false;
 		memcpy (out, &tag, 8);
 		// ad = The session tag, 8 bytes
 		// ciphertext = ENCRYPT(k, n, payload, ad)
@@ -1026,6 +1032,9 @@ namespace garlic
 				m_NSRCK = nullptr;
 				m_NSRCT = nullptr;
 #endif
+				// i2pd-hardened: the peer uses this session, so do we, even if it was detached
+				if (GetOwner () && GetOwner ()->ConfirmECIESx25519Session (m_RemoteStaticKey, shared_from_this ()))
+					receiveTagset->CancelExpiration ();
 				[[fallthrough]];
 			case eSessionStateEstablished:
 				if (m_SendReverseKey && receiveTagset->GetTagSetID () == m_NextReceiveRatchet->GetReceiveTagSetID ())
@@ -1056,7 +1065,8 @@ namespace garlic
 		if (!owner) return nullptr;
 		uint8_t * payload = owner->GetPayloadBuffer ();
 		if (!payload) return nullptr;
-		size_t len = CreatePayload (msg, m_State != eSessionStateEstablished, payload);
+		// i2pd-hardened: an empty response to a New Session Reply carries a DateTime block
+		size_t len = CreatePayload (msg, m_State != eSessionStateEstablished || (!msg && m_IsReplyConfirmRequired), payload);
 		if (!len) return nullptr;
 		return WrapPayload (payload, len);
 	}

@@ -34,7 +34,7 @@ namespace garlic
 	const int ECIESX25519_SEND_EXPIRATION_TIMEOUT = 480; // in seconds
 	const int ECIESX25519_RECEIVE_EXPIRATION_TIMEOUT = 600; // in seconds
 	const int ECIESX25519_SESSION_CREATE_TIMEOUT = 3; // in seconds, NSR must be send after NS received
-	const int ECIESX25519_SESSION_ESTABLISH_TIMEOUT = 15; // in seconds
+	const int ECIESX25519_SESSION_ESTABLISH_TIMEOUT = 15; // in seconds. i2pd-hardened: then nothing more is sent over it, but it is received over for ECIESX25519_PREVIOUS_TAGSET_EXPIRATION_TIMEOUT
 	// i2pd-hardened (ECIES spec, "Parameters"): how far a New Session's time may be from ours
 	const int ECIESX25519_NEW_SESSION_MAX_AGE = 300; // in seconds
 	const int ECIESX25519_NEW_SESSION_MAX_AHEAD = 120; // in seconds
@@ -94,6 +94,7 @@ namespace garlic
 			int GetTrimBehind () const { return m_TrimBehindIndex; };
 
 			void Expire ();
+			void CancelExpiration () { m_ExpirationTimestamp = 0; } // i2pd-hardened
 			bool IsExpired (uint64_t ts) const;
 
 			virtual bool IsIndexExpired (int index) const;
@@ -182,6 +183,14 @@ namespace garlic
 				memcpy (m_RemoteStaticKey, key, 32);
 			}
 			void Terminate () { m_IsTerminated = true; }
+			// i2pd-hardened: nothing more is sent over a detached session, but it is still received
+			// over until its tags expire: the peer may use it, although we never heard so
+			void Detach () { m_IsDetached = true; }
+			void Attach () { m_IsDetached = false; }
+			bool IsReceiving () const { return !m_IsTerminated; }
+			bool IsReplyUnanswered () const { return m_State == eSessionStateNewSessionReplySent; }
+			bool IsReplyOverdue (uint64_t ts) const { return IsReplyUnanswered () && ts > m_SessionCreatedTimestamp + ECIESX25519_SESSION_ESTABLISH_TIMEOUT; }
+			bool IsEstablished () const { return m_State == eSessionStateEstablished; }
 			void SetDestination (const i2p::data::IdentHash& dest)
 			{
 				if (!m_Destination) m_Destination.reset (new i2p::data::IdentHash (dest));
@@ -193,11 +202,12 @@ namespace garlic
 			bool CanBeRestarted (uint64_t ts) const { return ts > m_SessionCreatedTimestamp + ECIESX25519_RESTART_TIMEOUT; }
 			bool IsInactive (uint64_t ts) const override { return ts > m_LastActivityTimestamp + ECIESX25519_INACTIVITY_TIMEOUT && CanBeRestarted (ts); }
 			void CleanupReceiveNSRKeys (); // called from ReceiveRatchetTagSet at Alice's side
-			bool IsResponseRequired () const { return m_State == eSessionStateNewSessionReceived || m_SendReverseKey || !m_AckRequests.empty (); };
+			bool IsResponseRequired () const { return m_State == eSessionStateNewSessionReceived || m_SendReverseKey ||
+				m_IsReplyConfirmRequired || !m_AckRequests.empty (); };
 
 			bool IsRatchets () const override { return true; };
 			bool IsReadyToSend () const override { return m_State != eSessionStateNewSessionSent; };
-			bool IsTerminated () const override { return m_IsTerminated; }
+			bool IsTerminated () const override { return m_IsTerminated || m_IsDetached; }
 			bool IsNewSessionDropped () const { return m_IsNewSessionDropped; } // i2pd-hardened: replayed or not recent, counted
 			uint64_t GetLastActivityTimestamp () const override { return m_LastActivityTimestamp; };
 			void SetAckRequestInterval (int interval) override { m_AckRequestInterval = interval; };
@@ -240,7 +250,7 @@ namespace garlic
 		private:
 
 			i2p::data::CryptoKeyType m_RemoteStaticKeyType;
-			uint8_t m_RemoteStaticKey[32];
+			uint8_t m_RemoteStaticKey[32] = {}; // all zero until known
 			uint8_t m_Aepk[32]; // Alice's ephemeral keys, for incoming only
 			uint8_t m_NSREncodedKey[32], m_NSRH[32], m_NSRKey[32]; // new session reply, for incoming only
 			std::shared_ptr<i2p::crypto::X25519Keys> m_EphemeralKeys;
@@ -251,12 +261,13 @@ namespace garlic
 #endif
 			SessionState m_State = eSessionStateNew;
 			bool m_IsNewSessionDropped = false; // i2pd-hardened
+			bool m_IsReplyConfirmRequired = false; // i2pd-hardened: a New Session Reply we have not answered yet
 			uint64_t m_SessionCreatedTimestamp = 0, m_LastActivityTimestamp = 0, // incoming (in seconds)
 				m_LastSentTimestamp = 0; // in milliseconds
 			std::shared_ptr<RatchetTagSet> m_SendTagset, m_NSRSendTagset;
 			std::unique_ptr<i2p::data::IdentHash> m_Destination;// must be set for NS if outgoing and NSR if incoming
 			std::list<std::tuple<uint16_t, int, uint64_t> > m_AckRequests; // incoming (tagsetid, index, timestamp in milliseconds since epoch)
-			bool m_SendReverseKey = false, m_SendForwardKey = false, m_IsTerminated = false;
+			bool m_SendReverseKey = false, m_SendForwardKey = false, m_IsTerminated = false, m_IsDetached = false;
 			std::unique_ptr<DHRatchet> m_NextReceiveRatchet, m_NextSendRatchet;
 
 			uint64_t m_LastAckRequestSendTime = 0; // milliseconds

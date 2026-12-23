@@ -280,7 +280,8 @@ namespace garlic
 			void DeliveryStatusSent (GarlicRoutingSessionPtr session, uint32_t msgID);
 			uint64_t AddECIESx25519SessionNextTag (ReceiveRatchetTagSetPtr tagset);
 			void AddECIESx25519Session (const uint8_t * staticKey, ECIESX25519AEADRatchetSessionPtr session);
-			void RemoveECIESx25519Session (const uint8_t * staticKey);
+			bool ConfirmECIESx25519Session (const uint8_t * staticKey, ECIESX25519AEADRatchetSessionPtr session); // i2pd-hardened: first message over it, false if another one is in use
+			void RemoveECIESx25519Session (const uint8_t * staticKey, const ECIESX25519AEADRatchetSession * session); // only if it is that session
 			void HandleECIESx25519GarlicClove (const uint8_t * buf, size_t len, ECIESX25519AEADRatchetSession * from);
 			uint8_t * GetPayloadBuffer ();
 
