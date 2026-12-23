@@ -269,6 +269,7 @@ namespace garlic
 			std::list<std::tuple<uint16_t, int, uint64_t> > m_AckRequests; // incoming (tagsetid, index, timestamp in milliseconds since epoch)
 			bool m_SendReverseKey = false, m_SendForwardKey = false, m_IsTerminated = false, m_IsDetached = false;
 			std::unique_ptr<DHRatchet> m_NextReceiveRatchet, m_NextSendRatchet;
+			std::weak_ptr<ReceiveRatchetTagSet> m_NextTagset, m_PrevTagset;
 
 			uint64_t m_LastAckRequestSendTime = 0; // milliseconds
 			uint32_t m_AckRequestMsgID = 0;
