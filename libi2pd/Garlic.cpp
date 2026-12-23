@@ -545,7 +545,7 @@ namespace garlic
 						auto session = std::make_shared<ECIESX25519AEADRatchetSession> (this, false); // incoming
 						if (session->HandleNextMessage (buf, length, nullptr, 0))
 							m_LastIncomingSessionTimestamp = ts;
-						else
+						else if (!session->IsNewSessionDropped ()) // counted, see CountNewSessionDrop
 							LogPrint (eLogError, "Garlic: Can't handle ECIES-X25519-AEAD-Ratchet message");
 					}
 					else
@@ -868,6 +868,11 @@ namespace garlic
 			}
 		}
 		// ECIESx25519
+		// i2pd-hardened: past this the New Session's time alone refuses it
+		std::erase_if (m_NewSessionEphemeralKeys, [ts](const auto& it)
+			{
+				return ts > it.second + ECIESX25519_NEW_SESSION_MAX_AGE + ECIESX25519_NEW_SESSION_MAX_AHEAD;
+			});
 		for (auto it = m_ECIESx25519Sessions.begin (); it != m_ECIESx25519Sessions.end ();)
 		{
 			if (it->second->CheckExpired (ts))
@@ -1134,6 +1139,27 @@ namespace garlic
 			}
 		}
 		m_ECIESx25519Sessions.emplace (staticKeyTag, session);
+	}
+
+	bool GarlicDestination::AddNewSessionEphemeralKey (const uint8_t * aepk)
+	{
+		return m_NewSessionEphemeralKeys.emplace (aepk, i2p::util::GetSecondsSinceEpoch ()).second;
+	}
+
+	void GarlicDestination::CountNewSessionDrop (NewSessionDrop reason)
+	{
+		m_NewSessionDrops[(size_t)reason]++;
+		// no line per message: the first after a quiet interval, then at most one per interval
+		auto ts = i2p::util::GetSecondsSinceEpoch ();
+		if (ts >= m_LastNewSessionDropReport + NEW_SESSION_DROP_REPORT_INTERVAL)
+		{
+			auto replayed = GetNumNewSessionDrops (NewSessionDrop::Replayed),
+				badTime = GetNumNewSessionDrops (NewSessionDrop::BadTime);
+			LogPrint (eLogWarning, "Garlic: ECIES-X25519 New Sessions dropped: ", replayed + badTime - m_NewSessionDropsReported,
+				" since last report; totals replayed=", replayed, " bad_time=", badTime);
+			m_LastNewSessionDropReport = ts;
+			m_NewSessionDropsReported = replayed + badTime;
+		}
 	}
 
 	void GarlicDestination::RemoveECIESx25519Session (const uint8_t * staticKey)

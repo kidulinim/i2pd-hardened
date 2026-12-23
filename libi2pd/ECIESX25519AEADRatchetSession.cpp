@@ -380,6 +380,23 @@ namespace garlic
 			return false;
 		}
 
+		// i2pd-hardened (ECIES spec, "Replay prevention"): whoever saw a New Session on its way
+		// (the last hop of the sender's tunnel, the gateway of ours) can send it again. Taken
+		// again it would replace the session in use once that is 120 s old, and hand its
+		// message over a second time. Only what the sender proved to have made gets here.
+		if (!IsNewSessionRecent (payload.data (), payload.size (), i2p::util::GetSecondsSinceEpoch ()))
+		{
+			m_IsNewSessionDropped = true;
+			GetOwner ()->CountNewSessionDrop (GarlicDestination::NewSessionDrop::BadTime);
+			return false;
+		}
+		if (!GetOwner ()->AddNewSessionEphemeralKey (m_Aepk))
+		{
+			m_IsNewSessionDropped = true;
+			GetOwner ()->CountNewSessionDrop (GarlicDestination::NewSessionDrop::Replayed);
+			return false;
+		}
+
 		m_State = eSessionStateNewSessionReceived;
 		if (isStatic)
 		{
@@ -1389,6 +1406,13 @@ namespace garlic
 				}
 			}
 		}
+	}
+
+	bool ECIESX25519AEADRatchetSession::IsNewSessionRecent (const uint8_t * payload, size_t len, uint64_t now)
+	{
+		if (len < 7 || payload[0] != eECIESx25519BlkDateTime || bufbe16toh (payload + 1) != 4) return false;
+		uint64_t ts = bufbe32toh (payload + 3);
+		return ts + ECIESX25519_NEW_SESSION_MAX_AGE >= now && ts <= now + ECIESX25519_NEW_SESSION_MAX_AHEAD;
 	}
 
 	bool ECIESX25519AEADRatchetSession::CheckExpired (uint64_t ts)

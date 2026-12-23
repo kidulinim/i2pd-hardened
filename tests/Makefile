@@ -8,7 +8,8 @@ LIBI2PD = ../libi2pd.a
 TESTS = \
 	test-http-merge_chunked test-http-req test-http-res test-http-url test-http-url_decode \
 	test-gost test-gost-sig test-base-64 test-aeadchacha20poly1305 test-blinding \
-	test-elligator test-eddsa test-aes test-ratchet-static-key test-leaseset-verify test-log-stop
+	test-elligator test-eddsa test-aes test-ratchet-static-key test-leaseset-verify test-log-stop \
+	test-new-session-replay
 
 ifneq (, $(findstring mingw, $(SYS))$(findstring windows-gnu, $(SYS))$(findstring cygwin, $(SYS)))
 	CXXFLAGS += -DWIN32_LEAN_AND_MEAN
@@ -70,6 +71,11 @@ test-leaseset-verify: test-leaseset-verify.cpp $(LIBI2PD)
 
 # i2pd-hardened (from INIM patches 0014, 0018): Log::Stop () returns and loses no line
 test-log-stop: test-log-stop.cpp $(LIBI2PD)
+	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+# i2pd-hardened (from INIM patch 0023): an ECIES-X25519 New Session is taken once and only
+# if it is recent
+test-new-session-replay: test-new-session-replay.cpp $(LIBI2PD)
 	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 run: $(TESTS)

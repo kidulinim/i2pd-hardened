@@ -35,6 +35,9 @@ namespace garlic
 	const int ECIESX25519_RECEIVE_EXPIRATION_TIMEOUT = 600; // in seconds
 	const int ECIESX25519_SESSION_CREATE_TIMEOUT = 3; // in seconds, NSR must be send after NS received
 	const int ECIESX25519_SESSION_ESTABLISH_TIMEOUT = 15; // in seconds
+	// i2pd-hardened (ECIES spec, "Parameters"): how far a New Session's time may be from ours
+	const int ECIESX25519_NEW_SESSION_MAX_AGE = 300; // in seconds
+	const int ECIESX25519_NEW_SESSION_MAX_AHEAD = 120; // in seconds
 	const int ECIESX25519_PREVIOUS_TAGSET_EXPIRATION_TIMEOUT = 180; // in seconds
 	const int ECIESX25519_DEFAULT_ACK_REQUEST_INTERVAL = 33000; // in milliseconds
 	const int ECIESX25519_ACK_REQUEST_MAX_NUM_ATTEMPTS = 3;
@@ -185,6 +188,8 @@ namespace garlic
 			}
 			const i2p::data::IdentHash * GetDestinationPtr () const { return m_Destination ? m_Destination.get () : nullptr; }; // for pongs
 			bool CheckExpired (uint64_t ts); // true is expired
+			// i2pd-hardened: a New Session's payload starts with a DateTime block of about now
+			static bool IsNewSessionRecent (const uint8_t * payload, size_t len, uint64_t now);
 			bool CanBeRestarted (uint64_t ts) const { return ts > m_SessionCreatedTimestamp + ECIESX25519_RESTART_TIMEOUT; }
 			bool IsInactive (uint64_t ts) const override { return ts > m_LastActivityTimestamp + ECIESX25519_INACTIVITY_TIMEOUT && CanBeRestarted (ts); }
 			void CleanupReceiveNSRKeys (); // called from ReceiveRatchetTagSet at Alice's side
@@ -193,6 +198,7 @@ namespace garlic
 			bool IsRatchets () const override { return true; };
 			bool IsReadyToSend () const override { return m_State != eSessionStateNewSessionSent; };
 			bool IsTerminated () const override { return m_IsTerminated; }
+			bool IsNewSessionDropped () const { return m_IsNewSessionDropped; } // i2pd-hardened: replayed or not recent, counted
 			uint64_t GetLastActivityTimestamp () const override { return m_LastActivityTimestamp; };
 			void SetAckRequestInterval (int interval) override { m_AckRequestInterval = interval; };
 			bool CleanupUnconfirmedTags () override; // return true if unanswered Ack requests, called from I2CP
@@ -244,6 +250,7 @@ namespace garlic
 			std::unique_ptr<std::vector<uint8_t> > m_NSRCT;
 #endif
 			SessionState m_State = eSessionStateNew;
+			bool m_IsNewSessionDropped = false; // i2pd-hardened
 			uint64_t m_SessionCreatedTimestamp = 0, m_LastActivityTimestamp = 0, // incoming (in seconds)
 				m_LastSentTimestamp = 0; // in milliseconds
 			std::shared_ptr<RatchetTagSet> m_SendTagset, m_NSRSendTagset;
