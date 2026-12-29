@@ -348,7 +348,7 @@ namespace transport
 			i2p::crypto::AEADChaCha20Poly1305Decryptor m_Decryptor;
 
 			int m_Version;
-			bool m_IsReady;
+			std::atomic<bool> m_IsReady; // i2pd-hardened: written while its threads run
 
 		public:
 

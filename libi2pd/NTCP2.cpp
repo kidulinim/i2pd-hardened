@@ -1864,6 +1864,9 @@ namespace transport
 	{
 		m_IsReady = false;
 		m_EstablisherService.Stop ();
+		// i2pd-hardened: the server's thread first, it uses the sessions too
+		bool wasRunning = IsRunning ();
+		StopIOService ();
 		{
 			// we have to copy it because Terminate changes m_NTCP2Sessions
 			auto ntcpSessions = m_NTCP2Sessions;
@@ -1874,12 +1877,11 @@ namespace transport
 		}
 		m_NTCP2Sessions.clear ();
 
-		if (IsRunning ())
+		if (wasRunning)
 		{
 			m_TerminationTimer.cancel ();
 			m_ProxyEndpoint = nullptr;
 		}
-		StopIOService ();
 	}
 
 	bool NTCP2Server::AddNTCP2Session (std::shared_ptr<NTCP2Session> session, bool incoming)
