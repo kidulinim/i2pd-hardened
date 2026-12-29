@@ -66,6 +66,8 @@ namespace garlic
 				i2p::crypto::HKDF (m_SymmKeyCK, nullptr, 0, "SymmetricRatchet", m_CurrentSymmKeyCK); // keydata_0 = HKDF(symmKey_ck, SYMMKEY_CONSTANT, "SymmetricRatchet", 64)
 				m_NextSymmKeyIndex = 1;
 				num--;
+				if (num > 0) // i2pd-hardened: a later message came first, the first one's key is kept like the others
+					m_ItermediateSymmKeys.emplace (0, m_CurrentSymmKeyCK + 32);
 			}
 			for (int i = 0; i < num; i++)
 			{

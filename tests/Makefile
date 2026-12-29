@@ -10,7 +10,8 @@ TESTS = \
 	test-gost test-gost-sig test-base-64 test-aeadchacha20poly1305 test-blinding \
 	test-elligator test-eddsa test-aes test-ratchet-static-key test-leaseset-verify test-log-stop \
 	test-new-session-replay test-ratchet-sync \
-	test-ratchet-reply-keys
+	test-ratchet-reply-keys \
+	test-ratchet-order
 
 ifneq (, $(findstring mingw, $(SYS))$(findstring windows-gnu, $(SYS))$(findstring cygwin, $(SYS)))
 	CXXFLAGS += -DWIN32_LEAN_AND_MEAN
@@ -84,6 +85,9 @@ test-ratchet-sync: test-ratchet-sync.cpp $(LIBI2PD)
 	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 test-ratchet-reply-keys: test-ratchet-reply-keys.cpp ratchet-peers.h $(LIBI2PD)
+	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $(filter-out %.h,$^) $(LDLIBS)
+
+test-ratchet-order: test-ratchet-order.cpp ratchet-peers.h $(LIBI2PD)
 	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $(filter-out %.h,$^) $(LDLIBS)
 
 run: $(TESTS)
