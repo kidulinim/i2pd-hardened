@@ -224,6 +224,9 @@ namespace client
 				if (remoteLS->ExpiresSoon())
 				{
 					LogPrint(eLogDebug, "Destination: Lease Set expires soon, updating before expire");
+					// i2pd-hardened: one that came encrypted is asked for by its blinded key;
+					// HandleDatabaseStoreMessage puts the new one in place
+					if (RefreshBlindedRemote (remoteLS)) return remoteLS;
 					// update now before expiration for smooth handover
 					auto s = shared_from_this ();
 					RequestDestination(ident, [s, ident] (std::shared_ptr<i2p::data::LeaseSet> ls) {
@@ -248,6 +251,34 @@ namespace client
 			}
 		}
 		return nullptr;
+	}
+
+	std::shared_ptr<const i2p::data::BlindedPublicKey> LeaseSetDestination::GetBlindedRemote (const i2p::data::IdentHash& ident) const
+	{
+		std::lock_guard<std::mutex> lock(m_BlindedRemotesMutex);
+		auto it = m_BlindedRemotes.find (ident);
+		return it != m_BlindedRemotes.end () ? it->second.key : nullptr;
+	}
+
+	// asks for the next LeaseSet of a destination whose current one came encrypted, by its
+	// blinded key; false if this one did not
+	bool LeaseSetDestination::RefreshBlindedRemote (std::shared_ptr<const i2p::data::LeaseSet> ls)
+	{
+		std::shared_ptr<const i2p::data::BlindedPublicKey> key;
+		{
+			auto ts = i2p::util::GetMillisecondsSinceEpoch ();
+			std::lock_guard<std::mutex> lock(m_BlindedRemotesMutex);
+			auto it = m_BlindedRemotes.find (ls->GetIdentHash ());
+			if (it == m_BlindedRemotes.end ()) return false;
+			// a packet every few milliseconds must not ask as often while there is none newer
+			if (ts < it->second.lastRefresh + BLINDED_REFRESH_MIN_INTERVAL && ts >= it->second.lastRefresh) return true;
+			it->second.lastRefresh = ts;
+			key = it->second.key;
+		}
+		if (m_Pool && IsReady ())
+			boost::asio::post (m_Service, std::bind (&LeaseSetDestination::RequestLeaseSet, shared_from_this (),
+				key->GetStoreHash (), nullptr, key));
+		return true;
 	}
 
 	std::shared_ptr<const i2p::data::LocalLeaseSet> LeaseSetDestination::GetLeaseSet ()
@@ -534,6 +565,8 @@ namespace client
 							std::lock_guard<std::mutex> lock(m_RemoteLeaseSetsMutex);
 							m_RemoteLeaseSets[ls2->GetIdentHash ()] = ls2; // ident is not key
 							m_RemoteLeaseSets[key] = ls2; // also store as key for next lookup
+							std::lock_guard<std::mutex> lock1(m_BlindedRemotesMutex);
+							m_BlindedRemotes[ls2->GetIdentHash ()].key = request->requestedBlindedKey;
 						}
 						else
 							LogPrint (eLogError, "Destination: New remote encrypted LeaseSet2 failed");
@@ -816,6 +849,9 @@ namespace client
 
 	bool LeaseSetDestination::RequestDestination (const i2p::data::IdentHash& dest, RequestComplete requestComplete)
 	{
+		// i2pd-hardened: never by the identity hash of a destination that publishes an Encrypted LeaseSet2
+		auto blinded = GetBlindedRemote (dest);
+		if (blinded) return RequestDestinationWithEncryptedLeaseSet (blinded, requestComplete);
 		if (!m_Pool || !IsReady ())
 		{
 			if (requestComplete)

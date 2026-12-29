@@ -47,6 +47,7 @@ namespace client
 	const int PUBLISH_VERIFICATION_TIMEOUT = 5; // in seconds after successful publish
 	const int PUBLISH_VERIFICATION_TIMEOUT_VARIANCE = 3; // in seconds
 	const int PUBLISH_MIN_INTERVAL = 20; // in seconds
+	const uint64_t BLINDED_REFRESH_MIN_INTERVAL = 2000; // in milliseconds, i2pd-hardened
 	const int PUBLISH_REGULAR_VERIFICATION_INTERNAL = 100; // in seconds periodically
 	const int STOP_ON_SERVICE_TIMEOUT = 10; // in seconds, how long Stop waits for the destination's thread
 	const int LEASESET_REQUEST_TIMEOUT = 1200; // in milliseconds
@@ -211,13 +212,26 @@ namespace client
 			void HandleRequestTimeoutTimer (const boost::system::error_code& ecode, const i2p::data::IdentHash& dest);
 			void HandleCleanupTimer (const boost::system::error_code& ecode);
 			void CleanupRemoteLeaseSets ();
+			std::shared_ptr<const i2p::data::BlindedPublicKey> GetBlindedRemote (const i2p::data::IdentHash& ident) const; // i2pd-hardened
+			bool RefreshBlindedRemote (std::shared_ptr<const i2p::data::LeaseSet> ls); // i2pd-hardened
 
 		private:
+
+			// i2pd-hardened: the remote destinations whose LeaseSet came as an Encrypted LeaseSet2, by
+			// identity hash. Such a destination is never asked for by that hash: nobody publishes under
+			// it, and a floodfill that sees the lookup learns the hash the daily blinded one hides
+			struct BlindedRemote
+			{
+				std::shared_ptr<const i2p::data::BlindedPublicKey> key;
+				uint64_t lastRefresh = 0; // when its LeaseSet was asked for ahead of its end, in milliseconds
+			};
 
 			boost::asio::io_context& m_Service;
 			mutable std::mutex m_RemoteLeaseSetsMutex;
 			std::unordered_map<i2p::data::IdentHash, std::shared_ptr<i2p::data::LeaseSet> > m_RemoteLeaseSets;
 			std::unordered_map<i2p::data::IdentHash, std::shared_ptr<LeaseSetRequest> > m_LeaseSetRequests;
+			mutable std::mutex m_BlindedRemotesMutex;
+			std::unordered_map<i2p::data::IdentHash, BlindedRemote> m_BlindedRemotes;
 
 			std::list<std::shared_ptr<I2NPMessage> > m_IncomingMsgsQueue;
 			mutable std::mutex m_IncomingMsgsQueueMutex;
