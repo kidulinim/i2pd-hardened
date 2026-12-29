@@ -19,7 +19,9 @@ TESTS = \
 	test-tunnel-build-path \
 	test-leaseset-publish \
 	test-router-info-age \
-	test-i2cp-session-id
+	test-i2cp-session-id \
+	test-i2cp-stop \
+	test-bob-stop
 
 ifneq (, $(findstring mingw, $(SYS))$(findstring windows-gnu, $(SYS))$(findstring cygwin, $(SYS)))
 	CXXFLAGS += -DWIN32_LEAN_AND_MEAN
@@ -121,6 +123,12 @@ test-router-info-age: test-router-info-age.cpp $(LIBI2PD)
 	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 test-i2cp-session-id: test-i2cp-session-id.cpp test-sock.h $(LIBI2PDCLIENT) $(LIBI2PD)
+	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) -I../libi2pd_client $(LDFLAGS) -o $@ $(filter-out %.h,$^) $(LDLIBS)
+
+test-i2cp-stop: test-i2cp-stop.cpp test-sock.h $(LIBI2PDCLIENT) $(LIBI2PD)
+	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) -I../libi2pd_client $(LDFLAGS) -o $@ $(filter-out %.h,$^) $(LDLIBS)
+
+test-bob-stop: test-bob-stop.cpp test-sock.h $(LIBI2PDCLIENT) $(LIBI2PD)
 	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) -I../libi2pd_client $(LDFLAGS) -o $@ $(filter-out %.h,$^) $(LDLIBS)
 
 run: $(TESTS)

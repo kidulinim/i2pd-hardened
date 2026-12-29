@@ -629,7 +629,8 @@ namespace client
 		}
 		if (m_Socket)
 		{
-			m_Socket->close ();
+			boost::system::error_code ec;
+			m_Socket->close (ec); // i2pd-hardened: the rest is to be done whatever it says
 			m_Socket = nullptr;
 		}
 		if (!m_SendQueue.IsEmpty ())
@@ -1265,7 +1266,12 @@ namespace client
 
 	void I2CPServer::Stop ()
 	{
-		m_Acceptor.cancel ();
+		// i2pd-hardened: the thread first. It terminates a session itself when its client leaves,
+		// and a session terminated here at the same moment had its socket closed twice, which threw
+		StopIOService ();
+
+		boost::system::error_code ec;
+		m_Acceptor.close (ec);
 
 		decltype(m_Sessions) sessions;
 		{
@@ -1274,8 +1280,6 @@ namespace client
 		}
 		for (auto& it: sessions)
 			it.second->Stop ();
-
-		StopIOService ();
 	}
 
 	void I2CPServer::Accept ()

@@ -24,3 +24,5 @@
 /test-leaseset-publish
 /test-router-info-age
 /test-i2cp-session-id
+/test-i2cp-stop
+/test-bob-stop

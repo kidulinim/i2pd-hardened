@@ -1059,10 +1059,11 @@ namespace client
 
 	void BOBCommandChannel::Stop ()
 	{
+		StopIOService (); // i2pd-hardened: the thread first, a client's commands change m_Destinations there
+		boost::system::error_code ec;
+		m_Acceptor.close (ec);
 		for (auto& it: m_Destinations)
 			it.second->Stop ();
-		m_Acceptor.cancel ();
-		StopIOService ();
 	}
 
 	void BOBCommandChannel::AddDestination (const std::string& name, std::shared_ptr<BOBDestination> dest)
