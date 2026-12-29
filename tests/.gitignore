@@ -13,3 +13,6 @@
 /test-ratchet-static-key
 /test-leaseset-verify
 /test-log-stop
+/test-new-session-replay
+/test-ratchet-sync
+/test-ratchet-reply-keys

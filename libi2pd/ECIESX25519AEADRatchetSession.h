@@ -97,6 +97,11 @@ namespace garlic
 			void CancelExpiration () { m_ExpirationTimestamp = 0; } // i2pd-hardened
 			bool IsExpired (uint64_t ts) const;
 
+			// i2pd-hardened, Bob's side: the outbound tagset made with the same New Session Reply
+			void SetSendTagset (std::shared_ptr<RatchetTagSet> tagset) { m_SendTagset = tagset; };
+			std::shared_ptr<RatchetTagSet> GetSendTagset () const { return m_SendTagset; };
+			void Detach () { m_Session = nullptr; }; // Alice took another reply's keys: nothing is taken, the cleanup deletes the tags
+
 			virtual bool IsIndexExpired (int index) const;
 			virtual bool HandleNextMessage (uint8_t * buf, size_t len, int index);
 			virtual bool IsSessionTerminated () const;
@@ -105,6 +110,7 @@ namespace garlic
 
 			int m_TrimBehindIndex = 0;
 			std::shared_ptr<ECIESX25519AEADRatchetSession> m_Session;
+			std::shared_ptr<RatchetTagSet> m_SendTagset; // null unless made with a New Session Reply of ours
 			bool m_IsNS;
 			uint64_t m_ExpirationTimestamp = 0;
 	};
@@ -233,7 +239,7 @@ namespace garlic
 
 			bool NewOutgoingSessionMessage (const uint8_t * payload, size_t len, uint8_t * out, size_t outLen, bool isStatic = true);
 			bool NewSessionReplyMessage (const uint8_t * payload, size_t len, uint8_t * out, size_t outLen);
-			bool NextNewSessionReplyMessage (const uint8_t * payload, size_t len, uint8_t * out, size_t outLen);
+			void NewSessionReplyConfirmed (std::shared_ptr<ReceiveRatchetTagSet> receiveTagset);
 			bool NewExistingSessionMessage (const uint8_t * payload, size_t len, uint8_t * out, size_t outLen);
 
 			size_t CreatePayload (std::shared_ptr<const I2NPMessage> msg, bool first, uint8_t * payload);
@@ -252,12 +258,10 @@ namespace garlic
 			i2p::data::CryptoKeyType m_RemoteStaticKeyType;
 			uint8_t m_RemoteStaticKey[32] = {}; // all zero until known
 			uint8_t m_Aepk[32]; // Alice's ephemeral keys, for incoming only
-			uint8_t m_NSREncodedKey[32], m_NSRH[32], m_NSRKey[32]; // new session reply, for incoming only
+			std::vector<std::weak_ptr<ReceiveRatchetTagSet> > m_NSRReceiveTagsets; // one for every new session reply sent, for incoming only
 			std::shared_ptr<i2p::crypto::X25519Keys> m_EphemeralKeys;
 #if OPENSSL_PQ
 			std::unique_ptr<i2p::crypto::MLKEMKeys> m_PQKeys;
-			std::unique_ptr<std::array<uint8_t, 64> > m_NSRCK; // before cipher text encryption
-			std::unique_ptr<std::vector<uint8_t> > m_NSRCT;
 #endif
 			SessionState m_State = eSessionStateNew;
 			bool m_IsNewSessionDropped = false; // i2pd-hardened
