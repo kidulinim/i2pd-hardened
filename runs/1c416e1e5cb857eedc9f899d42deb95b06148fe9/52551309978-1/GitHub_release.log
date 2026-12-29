@@ -1,0 +1,186 @@
+﻿2026-12-29T15:34:10.9313521Z Current runner version: '2.338.2'
+2026-12-29T15:34:10.9344297Z ##[group]Runner Image Provisioner
+2026-12-29T15:34:10.9345482Z Hosted Compute Agent
+2026-12-29T15:34:10.9346200Z Version: 20261111.635
+2026-12-29T15:34:10.9347146Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-29T15:34:10.9348115Z Build Date: 2026-11-11T01:49:01Z
+2026-12-29T15:34:10.9348932Z Worker ID: {f3a48f8b-c26f-4550-8352-336843322117}
+2026-12-29T15:34:10.9349917Z Region: eastus2
+2026-12-29T15:34:10.9350577Z Cloud: Azure
+2026-12-29T15:34:10.9351387Z ##[endgroup]
+2026-12-29T15:34:10.9353377Z ##[group]Operating System
+2026-12-29T15:34:10.9354146Z Ubuntu
+2026-12-29T15:34:10.9354940Z 24.04.5
+2026-12-29T15:34:10.9355589Z LTS
+2026-12-29T15:34:10.9356290Z ##[endgroup]
+2026-12-29T15:34:10.9357045Z ##[group]Runner Image
+2026-12-29T15:34:10.9357856Z Image: ubuntu-24.04
+2026-12-29T15:34:10.9358569Z Version: 20261129.29.1
+2026-12-29T15:34:10.9360232Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-29T15:34:10.9362531Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-29T15:34:10.9363823Z ##[endgroup]
+2026-12-29T15:34:10.9365146Z ##[group]GITHUB_TOKEN Permissions
+2026-12-29T15:34:10.9368216Z Contents: write
+2026-12-29T15:34:10.9368936Z Metadata: read
+2026-12-29T15:34:10.9369618Z ##[endgroup]
+2026-12-29T15:34:10.9372585Z Secret source: Actions
+2026-12-29T15:34:10.9373862Z Cache mode: write
+2026-12-29T15:34:10.9375101Z Prepare workflow directory
+2026-12-29T15:34:10.9777653Z Prepare all required actions
+2026-12-29T15:34:10.9862974Z Getting action download info
+2026-12-29T15:34:11.3626385Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-29T15:34:11.5573661Z Download action repository 'actions/download-artifact@v4' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2026-12-29T15:34:11.9057789Z Complete job name: GitHub release
+2026-12-29T15:34:11.9789431Z ##[group]Run actions/checkout@v4
+2026-12-29T15:34:11.9790223Z with:
+2026-12-29T15:34:11.9790640Z   repository: kidulinim/i2pd-hardened
+2026-12-29T15:34:11.9794601Z   token: ***
+2026-12-29T15:34:11.9794992Z   ssh-strict: true
+2026-12-29T15:34:11.9795390Z   ssh-user: git
+2026-12-29T15:34:11.9795800Z   persist-credentials: true
+2026-12-29T15:34:11.9796240Z   clean: true
+2026-12-29T15:34:11.9796643Z   sparse-checkout-cone-mode: true
+2026-12-29T15:34:11.9797103Z   fetch-depth: 1
+2026-12-29T15:34:11.9797481Z   fetch-tags: false
+2026-12-29T15:34:11.9797882Z   show-progress: true
+2026-12-29T15:34:11.9798286Z   lfs: false
+2026-12-29T15:34:11.9798649Z   submodules: false
+2026-12-29T15:34:11.9799035Z   set-safe-directory: true
+2026-12-29T15:34:11.9799468Z   allow-unsafe-pr-checkout: false
+2026-12-29T15:34:11.9800111Z ##[endgroup]
+2026-12-29T15:34:13.6125940Z Syncing repository: kidulinim/i2pd-hardened
+2026-12-29T15:34:13.6127670Z ##[group]Getting Git version info
+2026-12-29T15:34:13.6128212Z Working directory is '/home/runner/work/i2pd-hardened/i2pd-hardened'
+2026-12-29T15:34:13.6128945Z [command]/usr/bin/git version
+2026-12-29T15:34:13.6965064Z git version 2.56.1
+2026-12-29T15:34:13.6992604Z ##[endgroup]
+2026-12-29T15:34:13.6998739Z Temporarily overriding HOME='/home/runner/work/_temp/6142bddc-f30e-4a1a-9930-6f6b1bafe956' before making global git config changes
+2026-12-29T15:34:13.6999402Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T15:34:13.7003395Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/i2pd-hardened/i2pd-hardened
+2026-12-29T15:34:13.7060986Z Deleting the contents of '/home/runner/work/i2pd-hardened/i2pd-hardened'
+2026-12-29T15:34:13.7070863Z ##[group]Initializing the repository
+2026-12-29T15:34:13.7078875Z [command]/usr/bin/git init /home/runner/work/i2pd-hardened/i2pd-hardened
+2026-12-29T15:34:13.8950150Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-29T15:34:13.8950833Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-29T15:34:13.8951617Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-29T15:34:13.8951995Z hint: call:
+2026-12-29T15:34:13.8952382Z hint:
+2026-12-29T15:34:13.8952696Z hint: 	git config --global init.defaultBranch <name>
+2026-12-29T15:34:13.8952969Z hint:
+2026-12-29T15:34:13.8953243Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-29T15:34:13.8953658Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-29T15:34:13.8953987Z hint:
+2026-12-29T15:34:13.8954185Z hint: 	git branch -m <name>
+2026-12-29T15:34:13.8954396Z hint:
+2026-12-29T15:34:13.8954659Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-29T15:34:13.8957753Z Initialized empty Git repository in /home/runner/work/i2pd-hardened/i2pd-hardened/.git/
+2026-12-29T15:34:13.8969147Z [command]/usr/bin/git remote add origin https://github.com/kidulinim/i2pd-hardened
+2026-12-29T15:34:14.1745805Z ##[endgroup]
+2026-12-29T15:34:14.1746254Z ##[group]Disabling automatic garbage collection
+2026-12-29T15:34:14.1746626Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-29T15:34:14.1777631Z ##[endgroup]
+2026-12-29T15:34:14.1778133Z ##[group]Setting up auth
+2026-12-29T15:34:14.1785137Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T15:34:14.1835144Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T15:34:14.3954996Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T15:34:14.4000739Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T15:34:14.4223444Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T15:34:14.4269024Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T15:34:14.4491471Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-29T15:34:14.4545334Z ##[endgroup]
+2026-12-29T15:34:14.4545861Z ##[group]Fetching the repository
+2026-12-29T15:34:14.4557091Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +1c416e1e5cb857eedc9f899d42deb95b06148fe9:refs/tags/3.0.0.1-hardened3
+2026-12-29T15:34:15.6225819Z From https://github.com/kidulinim/i2pd-hardened
+2026-12-29T15:34:15.6226409Z  * [new ref]         1c416e1e5cb857eedc9f899d42deb95b06148fe9 -> 3.0.0.1-hardened3
+2026-12-29T15:34:15.6234149Z ##[endgroup]
+2026-12-29T15:34:15.6235271Z ##[group]Determining the checkout info
+2026-12-29T15:34:15.6235901Z ##[endgroup]
+2026-12-29T15:34:15.6238720Z [command]/usr/bin/git sparse-checkout disable
+2026-12-29T15:34:15.6310738Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-29T15:34:15.6363874Z ##[group]Checking out the ref
+2026-12-29T15:34:15.6369153Z [command]/usr/bin/git checkout --progress --force refs/tags/3.0.0.1-hardened3
+2026-12-29T15:34:15.6641956Z Note: switching to 'refs/tags/3.0.0.1-hardened3'.
+2026-12-29T15:34:15.6642452Z 
+2026-12-29T15:34:15.6642698Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-29T15:34:15.6643325Z changes and commit them, and you can discard any commits you make in this
+2026-12-29T15:34:15.6643894Z state without impacting any branches by switching back to a branch.
+2026-12-29T15:34:15.6644219Z 
+2026-12-29T15:34:15.6644433Z If you want to create a new branch to retain commits you create, you may
+2026-12-29T15:34:15.6644923Z do so (now or later) by using -c with the switch command. Example:
+2026-12-29T15:34:15.6645250Z 
+2026-12-29T15:34:15.6645686Z   git switch -c <new-branch-name>
+2026-12-29T15:34:15.6645881Z 
+2026-12-29T15:34:15.6646014Z Or undo this operation with:
+2026-12-29T15:34:15.6646219Z 
+2026-12-29T15:34:15.6646323Z   git switch -
+2026-12-29T15:34:15.6646467Z 
+2026-12-29T15:34:15.6646719Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-29T15:34:15.6647112Z 
+2026-12-29T15:34:15.6647417Z HEAD is now at 1c416e1 tests: the three with the client library are linked with all of it
+2026-12-29T15:34:15.6653568Z ##[endgroup]
+2026-12-29T15:34:15.6709818Z [command]/usr/bin/git log -1 --format=%H
+2026-12-29T15:34:15.6745877Z 1c416e1e5cb857eedc9f899d42deb95b06148fe9
+2026-12-29T15:34:15.6980344Z ##[group]Run actions/download-artifact@v4
+2026-12-29T15:34:15.6980603Z with:
+2026-12-29T15:34:15.6980770Z   path: dist
+2026-12-29T15:34:15.6980946Z   merge-multiple: true
+2026-12-29T15:34:15.6981161Z   repository: kidulinim/i2pd-hardened
+2026-12-29T15:34:15.6981386Z   run-id: 52551309978
+2026-12-29T15:34:15.6981570Z ##[endgroup]
+2026-12-29T15:34:16.1401616Z (node:2058) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-29T15:34:16.1402371Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-29T15:34:16.3268588Z Found 2 artifact(s)
+2026-12-29T15:34:16.3269404Z No input name, artifact-ids or pattern filtered specified, downloading all artifacts
+2026-12-29T15:34:16.3270034Z Preparing to download the following artifacts:
+2026-12-29T15:34:16.3270946Z - i2pd_trixie_amd64 (ID: 18159065351, Size: 1709804, Expected Digest: sha256:7a171aaa449aa99e0abb9c57fe4ef77bb300dc1b2b27565704528781e158fad7)
+2026-12-29T15:34:16.3272434Z - i2pd_trixie_arm64 (ID: 18157043487, Size: 1558667, Expected Digest: sha256:6cd1c3998cc6805fc508c1e7a90279eca134ddc26a4b45bbf0accd4eb6b4054b)
+2026-12-29T15:34:16.4754148Z Redirecting to blob download url: https://productionresultssa18.blob.core.windows.net/actions-results/b48db682-c8ee-8b24-b4c3-86e1c6bcf57b/workflow-job-run-7c70d5da-dd35-533d-ad7a-e368c5f7a709/artifacts/14fed0e48e8071fbcd1d50e2823ec7f74bdd01ce27f4cb161309741fb530f721.zip
+2026-12-29T15:34:16.4755928Z Starting download of artifact to: /home/runner/work/i2pd-hardened/i2pd-hardened/dist
+2026-12-29T15:34:16.4935367Z Redirecting to blob download url: https://productionresultssa18.blob.core.windows.net/actions-results/b48db682-c8ee-8b24-b4c3-86e1c6bcf57b/workflow-job-run-7210ae62-4224-5b1e-84f9-559af6387d1e/artifacts/4b9f32e0010f6ad3a8cd96a3d3ffc6827d0845b4e5228d1fbe44f4774ce58ef6.zip
+2026-12-29T15:34:16.4936422Z Starting download of artifact to: /home/runner/work/i2pd-hardened/i2pd-hardened/dist
+2026-12-29T15:34:16.5477330Z (node:2058) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-29T15:34:16.5872515Z SHA256 digest of downloaded artifact is 6cd1c3998cc6805fc508c1e7a90279eca134ddc26a4b45bbf0accd4eb6b4054b
+2026-12-29T15:34:16.5873072Z Artifact download completed successfully.
+2026-12-29T15:34:16.5880112Z SHA256 digest of downloaded artifact is 7a171aaa449aa99e0abb9c57fe4ef77bb300dc1b2b27565704528781e158fad7
+2026-12-29T15:34:16.5880827Z Artifact download completed successfully.
+2026-12-29T15:34:16.5881225Z Total of 2 artifact(s) downloaded
+2026-12-29T15:34:16.5885914Z Download artifact has finished successfully
+2026-12-29T15:34:16.6116434Z ##[group]Run cd dist
+2026-12-29T15:34:16.6116783Z [36;1mcd dist[0m
+2026-12-29T15:34:16.6116998Z [36;1msha256sum *.deb > SHA256SUMS[0m
+2026-12-29T15:34:16.6117247Z [36;1mcat SHA256SUMS[0m
+2026-12-29T15:34:16.6117461Z [36;1mcd ..[0m
+2026-12-29T15:34:16.6117645Z [36;1m{[0m
+2026-12-29T15:34:16.6118063Z [36;1m  echo "i2pd ${GITHUB_REF_NAME%-hardened*} with security and robustness fixes, Debian 13 (trixie), amd64 and arm64."[0m
+2026-12-29T15:34:16.6118520Z [36;1m  echo[0m
+2026-12-29T15:34:16.6118709Z [36;1m  echo '```'[0m
+2026-12-29T15:34:16.6118972Z [36;1m  awk 'NR > 1 && /^ -- /{exit} NR > 2' debian/changelog[0m
+2026-12-29T15:34:16.6119433Z [36;1m  echo '```'[0m
+2026-12-29T15:34:16.6119621Z [36;1m  echo[0m
+2026-12-29T15:34:16.6120081Z [36;1m  echo "Install or upgrade (keeps /etc/i2pd): see [HARDENED.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/HARDENED.md)."[0m
+2026-12-29T15:34:16.6120550Z [36;1m} > notes.md[0m
+2026-12-29T15:34:16.6120890Z [36;1mgh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \[0m
+2026-12-29T15:34:16.6121318Z [36;1m  --title "i2pd-hardened $GITHUB_REF_NAME" --notes-file notes.md[0m
+2026-12-29T15:34:16.6165011Z shell: /usr/bin/bash -e {0}
+2026-12-29T15:34:16.6165288Z env:
+2026-12-29T15:34:16.6167994Z   GH_TOKEN: ***
+2026-12-29T15:34:16.6168197Z ##[endgroup]
+2026-12-29T15:34:16.6302756Z 5471e1b76593bba1c9f0f110226b9db053d1f73a166e81253cc1cb27e3bf309d  i2pd_3.0.0.1-1+hardened3_amd64.deb
+2026-12-29T15:34:16.6303734Z 786744d56999c99d5f324a1931c64fd5e0db765e67b9320aa7c00449e45de177  i2pd_3.0.0.1-1+hardened3_arm64.deb
+2026-12-29T15:34:23.0785678Z https://github.com/kidulinim/i2pd-hardened/releases/tag/3.0.0.1-hardened3
+2026-12-29T15:34:23.0913511Z Post job cleanup.
+2026-12-29T15:34:23.1686705Z [command]/usr/bin/git version
+2026-12-29T15:34:23.1724145Z git version 2.56.1
+2026-12-29T15:34:23.1758626Z Temporarily overriding HOME='/home/runner/work/_temp/d86fb17a-ce7b-4d36-be3f-2df620c6db57' before making global git config changes
+2026-12-29T15:34:23.1759640Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T15:34:23.1764694Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/i2pd-hardened/i2pd-hardened
+2026-12-29T15:34:23.1803994Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T15:34:23.1838787Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T15:34:23.2069327Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T15:34:23.2096146Z http.https://github.com/.extraheader
+2026-12-29T15:34:23.2113218Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-29T15:34:23.2144407Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T15:34:23.2384609Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T15:34:23.2423785Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T15:34:23.2799794Z Cleaning up orphan processes
+2026-12-29T15:34:23.3106746Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/download-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
