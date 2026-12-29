@@ -35,6 +35,11 @@ namespace tunnel
 	const int TUNNEL_POOL_MAX_OUTBOUND_TUNNELS_QUANTITY = 16;
 	const int TUNNEL_POOL_MAX_NUM_BUILD_REQUESTS = 3;
 	const int TUNNEL_POOL_MAX_HOP_SELECTION_ATTEMPTS = 3;
+	// i2pd-hardened: a LeaseSet ends 600 seconds after its newest tunnel was created and
+	// floodfills drop it 51 seconds before that; its successor needs a new tunnel by then
+	const int TUNNEL_POOL_RENEWAL_AGE = 450; // in seconds, of the newest inbound tunnel
+	const int TUNNEL_POOL_RENEWAL_INTERVAL = 15; // in seconds, between two attempts
+	const int TUNNEL_POOL_RENEWAL_SAME_PEERS_ATTEMPTS = 2; // then other routers
 
 	class Tunnel;
 	class InboundTunnel;
@@ -87,6 +92,7 @@ namespace tunnel
 				i2p::data::RouterInfo::CompatibleTransports compatible = i2p::data::RouterInfo::eAllTransports);
 			std::pair<std::shared_ptr<OutboundTunnel>, bool> GetNewOutboundTunnel (std::shared_ptr<OutboundTunnel> old);
 			void ManageTunnels (uint64_t ts);
+			void RenewInboundTunnel (uint64_t ts); // i2pd-hardened
 			void ProcessGarlicMessage (std::shared_ptr<I2NPMessage> msg);
 			void ProcessDeliveryStatus (std::shared_ptr<I2NPMessage> msg);
 			void ProcessTunnelTest (std::shared_ptr<I2NPMessage> msg);
@@ -156,6 +162,9 @@ namespace tunnel
 			std::mt19937 m_Rng; // for tunnel selection
 			i2p::data::PeerOrdering m_InboundPeerOrdering, m_OutboundPeerOrdering;
 
+			uint64_t m_NextRenewalTime = 0; // in seconds, i2pd-hardened; tunnels' thread
+			int m_NumRenewalAttempts = 0; // i2pd-hardened; tunnels' thread
+			std::weak_ptr<InboundTunnel> m_RenewedTunnel; // i2pd-hardened; tunnels' thread
 			int m_MinLatency = 0; // if > 0 this tunnel pool will try building tunnels with minimum latency by ms
 			int m_MaxLatency = 0; // if > 0 this tunnel pool will try building tunnels with maximum latency by ms
 

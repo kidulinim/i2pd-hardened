@@ -152,6 +152,17 @@ namespace tunnel
 					}
 			}
 			m_InboundTunnels.insert (createdTunnel);
+			// i2pd-hardened: of two attempts both may get through; the oldest tunnel then ends
+			// without a successor, or there would be one more in every round
+			int num = 0;
+			std::shared_ptr<InboundTunnel> oldest;
+			for (auto& it: m_InboundTunnels)
+				if (it->IsEstablished () && !it->IsRecreated ())
+				{
+					num++;
+					oldest = it;
+				}
+			if (num > m_NumInboundTunnels && oldest != createdTunnel) oldest->SetRecreated (true);
 		}
 		if (m_LocalDestination)
 			m_LocalDestination->SetLeaseSetUpdated (true);
@@ -462,8 +473,49 @@ namespace tunnel
 		}
 	}
 
+	// i2pd-hardened: tunnels of a pool are usually as old as each other, and were replaced
+	// 570 seconds after they were created. By then their LeaseSet was gone from the floodfills,
+	// for 20 to 50 seconds of every ten minutes; if a build failed, longer. Now one of them gets its
+	// successor in time, and with it the destination its next LeaseSet
+	void TunnelPool::RenewInboundTunnel (uint64_t ts)
+	{
+		if (IsExploratory ()) return;
+		if (ts < m_NextRenewalTime && ts + 2*TUNNEL_POOL_RENEWAL_INTERVAL >= m_NextRenewalTime) return; // else the clock was adjusted
+		if (m_LocalDestination && m_LocalDestination->IsIdling ()) return;
+		std::shared_ptr<InboundTunnel> newest, oldest;
+		auto renewed = m_RenewedTunnel.lock ();
+		{
+			std::unique_lock<std::mutex> l(m_InboundTunnelsMutex);
+			for (const auto& it: m_InboundTunnels) // recent first
+				if (it->IsEstablished ())
+				{
+					if (!newest) newest = it;
+					if (!it->IsRecreated () || it == renewed) oldest = it;
+				}
+		}
+		if (!newest) return; // CreateTunnels does it
+		if (ts < newest->GetCreationTime () + TUNNEL_POOL_RENEWAL_AGE)
+		{
+			m_NumRenewalAttempts = 0;
+			return;
+		}
+		m_NextRenewalTime = ts + TUNNEL_POOL_RENEWAL_INTERVAL;
+		m_NumRenewalAttempts++;
+		LogPrint (eLogDebug, "Tunnels: LeaseSet ends soon, new inbound tunnel, attempt ", m_NumRenewalAttempts);
+		if (oldest)
+		{
+			oldest->SetRecreated (true); // this is its successor
+			m_RenewedTunnel = oldest;
+		}
+		if (oldest && m_NumRenewalAttempts <= TUNNEL_POOL_RENEWAL_SAME_PEERS_ATTEMPTS)
+			RecreateInboundTunnel (oldest);
+		else
+			CreateInboundTunnel (ts);
+	}
+
 	void TunnelPool::ManageTunnels (uint64_t ts)
 	{
+		RenewInboundTunnel (ts);
 		if (ts > m_NextManageTime || ts + 2*TUNNEL_POOL_MANAGE_INTERVAL < m_NextManageTime) // in case if clock was adjusted
 		{
 			if (!m_LocalDestination || !m_LocalDestination->IsIdling ())
