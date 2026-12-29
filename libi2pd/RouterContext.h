@@ -119,7 +119,7 @@ namespace garlic
 				return std::shared_ptr<i2p::garlic::GarlicDestination> (this,
 					[](i2p::garlic::GarlicDestination *) {});
 			}
-			std::shared_ptr<i2p::data::RouterInfo::Buffer> CopyRouterInfoBuffer () const;
+			std::shared_ptr<i2p::data::RouterInfo::Buffer> CopyRouterInfoBuffer (); // to give to a peer
 
 			const uint8_t * GetNTCP2StaticPublicKey () const { return m_NTCP2Keys ? m_NTCP2Keys->staticPublicKey : nullptr; };
 			const uint8_t * GetNTCP2StaticPrivateKey () const { return m_NTCP2Keys ? m_NTCP2Keys->staticPrivateKey : nullptr; };
@@ -252,7 +252,7 @@ namespace garlic
 			i2p::data::PrivateKeys m_Keys;
 			std::shared_ptr<i2p::crypto::CryptoKeyDecryptor> m_Decryptor, m_TunnelDecryptor;
 			std::shared_ptr<i2p::garlic::RouterIncomingRatchetSession> m_ECIESSession;
-			uint64_t m_LastUpdateTime; // in seconds
+			std::atomic<uint64_t> m_LastUpdateTime; // in seconds
 			std::atomic<bool> m_AcceptsTunnels; // i2pd-hardened: read by the transit thread for every build request record
 			bool m_IsFloodfill;
 			uint64_t m_StartupTime; // monotonic seconds

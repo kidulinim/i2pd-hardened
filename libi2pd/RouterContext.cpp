@@ -83,8 +83,12 @@ namespace i2p
 		}
 	}
 
-	std::shared_ptr<i2p::data::RouterInfo::Buffer> RouterContext::CopyRouterInfoBuffer () const
+	std::shared_ptr<i2p::data::RouterInfo::Buffer> RouterContext::CopyRouterInfoBuffer ()
 	{
+		// i2pd-hardened: while a device sleeps our timers stand still. The first thing a
+		// router does after hours of that is to connect, and other routers refuse a RouterInfo
+		// that is older than 54 minutes (Java I2P, unreachable routers) or 90 minutes (i2pd)
+		UpdateTimestamp (i2p::util::GetSecondsSinceEpoch ());
 		std::lock_guard<std::mutex> l(m_RouterInfoMutex);
 		return m_RouterInfo.CopyBuffer ();
 	}
