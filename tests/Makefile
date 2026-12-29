@@ -5,6 +5,10 @@ INCFLAGS += -I../libi2pd
 
 LIBI2PD = ../libi2pd.a
 LIBI2PDCLIENT = ../libi2pdclient.a
+LIBI2PDLANG = ../libi2pdlang.a
+# i2pd-hardened: the client library and those it refers back to. Every symbol has to be there: with one
+# left out (see CXXFLAGS) Debian 13 links a program that does not start, "unexpected PLT reloc type 0x00"
+LINKCLIENT = -Wl,--unresolved-symbols=report-all -Wl,--start-group $(LIBI2PDCLIENT) $(LIBI2PD) $(LIBI2PDLANG) -Wl,--end-group
 
 TESTS = \
 	test-http-merge_chunked test-http-req test-http-res test-http-url test-http-url_decode \
@@ -48,6 +52,9 @@ $(LIBI2PD):
 # i2pd-hardened: without the torrents client, as the package (its libraries are not linked here)
 $(LIBI2PDCLIENT):
 	@echo "Building libi2pdclient.a ..." && cd .. && $(MAKE) libi2pdclient.a TORRENTS=no
+
+$(LIBI2PDLANG):
+	@echo "Building libi2pdlang.a ..." && cd .. && $(MAKE) libi2pdlang.a
 
 test-http-%: test-http-%.cpp $(LIBI2PD)
 	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
@@ -122,14 +129,14 @@ test-leaseset-publish: test-leaseset-publish.cpp $(LIBI2PD)
 test-router-info-age: test-router-info-age.cpp $(LIBI2PD)
 	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
-test-i2cp-session-id: test-i2cp-session-id.cpp test-sock.h $(LIBI2PDCLIENT) $(LIBI2PD)
-	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) -I../libi2pd_client $(LDFLAGS) -o $@ $(filter-out %.h,$^) $(LDLIBS)
+test-i2cp-session-id: test-i2cp-session-id.cpp test-sock.h $(LIBI2PDCLIENT) $(LIBI2PD) $(LIBI2PDLANG)
+	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) -I../libi2pd_client $(LDFLAGS) -o $@ $< $(LINKCLIENT) $(LDLIBS)
 
-test-i2cp-stop: test-i2cp-stop.cpp test-sock.h $(LIBI2PDCLIENT) $(LIBI2PD)
-	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) -I../libi2pd_client $(LDFLAGS) -o $@ $(filter-out %.h,$^) $(LDLIBS)
+test-i2cp-stop: test-i2cp-stop.cpp test-sock.h $(LIBI2PDCLIENT) $(LIBI2PD) $(LIBI2PDLANG)
+	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) -I../libi2pd_client $(LDFLAGS) -o $@ $< $(LINKCLIENT) $(LDLIBS)
 
-test-bob-stop: test-bob-stop.cpp test-sock.h $(LIBI2PDCLIENT) $(LIBI2PD)
-	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) -I../libi2pd_client $(LDFLAGS) -o $@ $(filter-out %.h,$^) $(LDLIBS)
+test-bob-stop: test-bob-stop.cpp test-sock.h $(LIBI2PDCLIENT) $(LIBI2PD) $(LIBI2PDLANG)
+	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) -I../libi2pd_client $(LDFLAGS) -o $@ $< $(LINKCLIENT) $(LDLIBS)
 
 run: $(TESTS)
 	@for TEST in $(TESTS); do echo Running $$TEST; ./$$TEST ; done
