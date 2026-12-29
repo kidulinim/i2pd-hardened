@@ -95,6 +95,7 @@ namespace garlic
 
 			void Expire ();
 			void CancelExpiration () { m_ExpirationTimestamp = 0; } // i2pd-hardened
+			void Prolong (); // i2pd-hardened: a message has come over it, if it expires then later
 			bool IsExpired (uint64_t ts) const;
 
 			// i2pd-hardened, Bob's side: the outbound tagset made with the same New Session Reply

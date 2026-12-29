@@ -113,6 +113,12 @@ namespace garlic
 			m_ExpirationTimestamp = i2p::util::GetSecondsSinceEpoch () + ECIESX25519_PREVIOUS_TAGSET_EXPIRATION_TIMEOUT;
 	}
 
+	void ReceiveRatchetTagSet::Prolong ()
+	{
+		if (m_ExpirationTimestamp)
+			m_ExpirationTimestamp = i2p::util::GetSecondsSinceEpoch () + ECIESX25519_PREVIOUS_TAGSET_EXPIRATION_TIMEOUT;
+	}
+
 	bool ReceiveRatchetTagSet::IsExpired (uint64_t ts) const
 	{
 		return m_ExpirationTimestamp && ts > m_ExpirationTimestamp;
@@ -1059,7 +1065,11 @@ namespace garlic
 					return HandleNewOutgoingSessionReply (buf, len);
 				}
 				else
+				{
+					// i2pd-hardened: the peer goes on sending over it, also if we send over another one
+					receiveTagset->Prolong ();
 					return HandleExistingSessionMessage (buf, len, receiveTagset, index);
+				}
 			case eSessionStateNew:
 				return HandleNewIncomingSession (buf, len);
 			case eSessionStateNewSessionSent:

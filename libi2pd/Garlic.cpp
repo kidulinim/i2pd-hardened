@@ -1139,8 +1139,12 @@ namespace garlic
 			}
 			else if (it->second->CanBeRestarted (ts))
 			{
-				it->second->Terminate (); // detach
+				// i2pd-hardened: what the peer has sent over it and has not come yet is still read
+				auto replaced = it->second;
+				replaced->Detach ();
 				m_ECIESx25519Sessions.erase (it);
+				for (auto& tag: m_ECIESx25519Tags)
+					if (tag.second.tagset && tag.second.tagset->GetSession () == replaced) tag.second.tagset->Expire ();
 			}
 			else
 			{
