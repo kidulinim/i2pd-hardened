@@ -44,6 +44,8 @@ namespace client
 	const uint8_t PROTOCOL_TYPE_DATAGRAM3 = 20;
 	const int PUBLISH_CONFIRMATION_TIMEOUT = 1400; // in milliseconds
 	const int PUBLISH_RETRY_INTERVAL = 11200; // in milliseconds
+	const int PUBLISH_MAX_UNCONFIRMED = 3; // floodfills one after another at once (i2pd-hardened)
+	const int PUBLISH_FIRST_RETRY_INTERVAL = 700; // in milliseconds, twice as long every time (i2pd-hardened)
 	const int PUBLISH_VERIFICATION_TIMEOUT = 5; // in seconds after successful publish
 	const int PUBLISH_VERIFICATION_TIMEOUT_VARIANCE = 3; // in seconds
 	const int PUBLISH_MIN_INTERVAL = 20; // in seconds
@@ -242,6 +244,7 @@ namespace client
 			bool m_IsPublic;
 			uint32_t m_PublishReplyToken;
 			uint64_t m_LastSubmissionTime; // in seconds
+			int m_PublishRetryInterval = PUBLISH_FIRST_RETRY_INTERVAL, m_NumUnconfirmed = 0; // i2pd-hardened
 			std::unordered_set<i2p::data::IdentHash> m_ExcludedFloodfills; // for publishing
 
 			boost::asio::steady_timer m_PublishConfirmationTimer, m_PublishVerificationTimer,

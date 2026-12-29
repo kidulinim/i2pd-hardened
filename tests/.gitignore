@@ -17,3 +17,8 @@
 /test-ratchet-sync
 /test-ratchet-reply-keys
 /test-leaseset-request
+/test-ratchet-order
+/test-ratchet-talk
+/test-queue-wait
+/test-tunnel-build-path
+/test-leaseset-publish

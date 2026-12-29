@@ -673,6 +673,7 @@ namespace client
 			LogPrint (eLogDebug, "Destination: Publishing LeaseSet confirmed for ", GetIdentHash().ToBase32());
 			m_ExcludedFloodfills.clear ();
 			m_PublishReplyToken = 0;
+			m_NumUnconfirmed = 0;
 			// schedule verification
 			m_PublishVerificationTimer.expires_after (std::chrono::seconds(PUBLISH_VERIFICATION_TIMEOUT +
 				GetRng ()() % PUBLISH_VERIFICATION_TIMEOUT_VARIANCE));
@@ -707,9 +708,11 @@ namespace client
 		auto ts = i2p::util::GetSecondsSinceEpoch ();
 		if (ts < m_LastSubmissionTime + PUBLISH_MIN_INTERVAL)
 		{
-			LogPrint (eLogDebug, "Destination: Publishing LeaseSet is too fast. Wait for ", PUBLISH_MIN_INTERVAL, " seconds");
+			// i2pd-hardened: what is left of the interval; a whole one from now on would begin anew with every tunnel
+			auto wait = std::min<uint64_t> (m_LastSubmissionTime + PUBLISH_MIN_INTERVAL - ts, PUBLISH_MIN_INTERVAL);
+			LogPrint (eLogDebug, "Destination: Publishing LeaseSet is too fast. Wait for ", wait, " seconds");
 			m_PublishDelayTimer.cancel ();
-			m_PublishDelayTimer.expires_after (std::chrono::seconds(PUBLISH_MIN_INTERVAL));
+			m_PublishDelayTimer.expires_after (std::chrono::seconds(wait));
 			m_PublishDelayTimer.async_wait (std::bind (&LeaseSetDestination::HandlePublishDelayTimer,
 				shared_from_this (), std::placeholders::_1));
 			return;
@@ -781,16 +784,21 @@ namespace client
 			shared_from_this (), std::placeholders::_1, publishConfirmationTimeout));
 		outbound->SendTunnelDataMsgTo (floodfill->GetIdentHash (), 0, msg);
 		m_LastSubmissionTime = ts;
+		m_PublishRetryInterval = PUBLISH_FIRST_RETRY_INTERVAL;
 	}
 
 	void LeaseSetDestination::SchedulePublishRetry ()
 	{
 		m_ExcludedFloodfills.clear ();
 		m_PublishReplyToken = 1; // dummy non-zero value
-		LogPrint (eLogInfo, "Destination: Can't publish LeaseSet because destination is not ready. Try publishing again after ", PUBLISH_RETRY_INTERVAL, " milliseconds");
-		m_PublishConfirmationTimer.expires_after (std::chrono::milliseconds(PUBLISH_RETRY_INTERVAL));
+		// i2pd-hardened: nothing has been sent; the tunnel that is missing after a start comes
+		// a second or a few after the other one, not eleven
+		auto interval = m_PublishRetryInterval;
+		m_PublishRetryInterval = std::min (2*interval, PUBLISH_RETRY_INTERVAL);
+		LogPrint (eLogInfo, "Destination: Can't publish LeaseSet because destination is not ready. Try publishing again after ", interval, " milliseconds");
+		m_PublishConfirmationTimer.expires_after (std::chrono::milliseconds(interval));
 		m_PublishConfirmationTimer.async_wait (std::bind (&LeaseSetDestination::HandlePublishConfirmationTimer,
-			shared_from_this (), std::placeholders::_1, PUBLISH_RETRY_INTERVAL));
+			shared_from_this (), std::placeholders::_1, interval));
 	}
 
 	void LeaseSetDestination::HandlePublishConfirmationTimer (const boost::system::error_code& ecode, uint64_t publishConfirmationTimeout)
@@ -800,7 +808,18 @@ namespace client
 			if (m_PublishReplyToken)
 			{
 				LogPrint (eLogWarning, "Destination: Publish confirmation was not received in ", publishConfirmationTimeout, " milliseconds or failed. will try again");
+				bool wasSent = m_PublishReplyToken != 1; // see SchedulePublishRetry
 				m_PublishReplyToken = 0;
+				// i2pd-hardened: another floodfill now. It was meant so, but the interval between
+				// two publications made it wait twenty seconds. Not more than a few: if it is our
+				// tunnels, not the floodfill, all of them would get it
+				if (wasSent)
+				{
+					if (m_NumUnconfirmed++ < PUBLISH_MAX_UNCONFIRMED)
+						m_LastSubmissionTime = 0;
+					else
+						m_NumUnconfirmed = 0;
+				}
 				Publish ();
 			}
 		}
