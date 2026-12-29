@@ -7,6 +7,17 @@ trixie amd64|always|test-log-stop: all checks passed (3 checks)
 trixie amd64|always|test-new-session-replay: all checks passed
 trixie amd64|always|test-ratchet-sync: all checks passed
 trixie amd64|always|the same with ML-KEM-768
+trixie amd64|always|test-ratchet-reply-keys: all checks passed
+trixie amd64|always|test-ratchet-order: all checks passed
+trixie amd64|always|test-ratchet-talk: all checks passed
+trixie amd64|always|test-leaseset-request: all checks passed
+trixie amd64|always|test-leaseset-publish: all checks passed
+trixie amd64|always|test-tunnel-build-path: all checks passed
+trixie amd64|always|test-queue-wait: all checks passed
+trixie amd64|always|test-router-info-age: all checks passed
+trixie amd64|always|test-i2cp-session-id: all checks passed
+trixie amd64|always|test-i2cp-stop: all checks passed
+trixie amd64|always|test-bob-stop: all checks passed
 trixie amd64|always|dpkg-deb: building package 'i2pd'
 trixie amd64|always|OK: /etc/i2pd/i2pd.conf and /etc/i2pd/tunnels.conf kept
 trixie amd64|always|OK: started, stopped on SIGTERM
@@ -16,6 +27,17 @@ trixie arm64|always|test-log-stop: all checks passed (3 checks)
 trixie arm64|always|test-new-session-replay: all checks passed
 trixie arm64|always|test-ratchet-sync: all checks passed
 trixie arm64|always|the same with ML-KEM-768
+trixie arm64|always|test-ratchet-reply-keys: all checks passed
+trixie arm64|always|test-ratchet-order: all checks passed
+trixie arm64|always|test-ratchet-talk: all checks passed
+trixie arm64|always|test-leaseset-request: all checks passed
+trixie arm64|always|test-leaseset-publish: all checks passed
+trixie arm64|always|test-tunnel-build-path: all checks passed
+trixie arm64|always|test-queue-wait: all checks passed
+trixie arm64|always|test-router-info-age: all checks passed
+trixie arm64|always|test-i2cp-session-id: all checks passed
+trixie arm64|always|test-i2cp-stop: all checks passed
+trixie arm64|always|test-bob-stop: all checks passed
 trixie arm64|always|dpkg-deb: building package 'i2pd'
 trixie arm64|always|OK: /etc/i2pd/i2pd.conf and /etc/i2pd/tunnels.conf kept
 trixie arm64|always|OK: started, stopped on SIGTERM

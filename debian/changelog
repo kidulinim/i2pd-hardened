@@ -1,3 +1,26 @@
+i2pd (3.0.0.1-1+hardened3) trixie; urgency=medium
+
+  * i2pd-hardened, on upstream 3.0.0.1. New fixes of our own (HARDENED.md):
+    - ECIES-X25519: every New Session Reply has a key of its own; until now
+      all replies after the first repeated its keystream
+    - a destination with an Encrypted LeaseSet (b33) is never asked for by its
+      identity hash; a destination's first tunnels are not built through
+      another destination's
+    - a crash when the only usable floodfill could not be asked; crashes when
+      the router stops together with its I2CP or BOB clients
+    - messages that overtake each other, or come over a session that has just
+      been replaced, are not lost; nothing waits for the next message
+    - a destination's LeaseSet does not disappear from the floodfills every ten
+      minutes, and is published as soon as there are tunnels
+    - a RouterInfo of now after the device has slept; I2CP sessions with
+      different ids
+  * 6 more fixes taken from upstream's development branch, up to b8abc5a5
+    (2026-12-28): a peer could make the router keep any number of key sets; a
+    router that is no floodfill told which routers it knows; use after free in
+    streams, I2CP and after a reload.
+
+ -- kidulinim <kidulinim@users.noreply.github.com>  Tue, 29 Dec 2026 15:00:00 +0000
+
 i2pd (3.0.0.1-1+hardened2) trixie; urgency=medium
 
   * i2pd-hardened, on upstream 3.0.0.1. New fixes of our own (HARDENED.md):
