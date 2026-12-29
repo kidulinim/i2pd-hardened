@@ -5,6 +5,7 @@ logs and result: `runs/<commit>/<run id>-<attempt>/`. Newest first, last 100 run
 
 | recorded (UTC) | commit | ref | event | overall | run | evidence |
 |---|---|---|---|---|---|---|
+| 2026-12-29T14:34:36Z | 9742f808 | update/3.0.0.1-hardened3 | push | failure | [52541700609-1](https://github.com/kidulinim/i2pd-hardened/actions/runs/52541700609) | [runs/9742f808513a0a38db017b08f94652c3c702db34/52541700609-1](runs/9742f808513a0a38db017b08f94652c3c702db34/52541700609-1/result.txt) |
 | 2026-12-23T18:22:51Z | a9e389b9 | hardened | push | success | [51404323749-1](https://github.com/kidulinim/i2pd-hardened/actions/runs/51404323749) | [runs/a9e389b932193a6b1a562110e3a554b29f0c2719/51404323749-1](runs/a9e389b932193a6b1a562110e3a554b29f0c2719/51404323749-1/result.txt) |
 | 2026-12-23T18:22:31Z | a9e389b9 | 3.0.0.1-hardened2 | push | success | [51404332731-1](https://github.com/kidulinim/i2pd-hardened/actions/runs/51404332731) | [runs/a9e389b932193a6b1a562110e3a554b29f0c2719/51404332731-1](runs/a9e389b932193a6b1a562110e3a554b29f0c2719/51404332731-1/result.txt) |
 | 2026-12-23T18:14:36Z | a9e389b9 | update/3.0.0.1-hardened2 | push | success | [51402545520-1](https://github.com/kidulinim/i2pd-hardened/actions/runs/51402545520) | [runs/a9e389b932193a6b1a562110e3a554b29f0c2719/51402545520-1](runs/a9e389b932193a6b1a562110e3a554b29f0c2719/51402545520-1/result.txt) |
