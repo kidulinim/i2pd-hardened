@@ -72,10 +72,15 @@ namespace util
 				m_NonEmpty.wait (l);
 			}
 
+			// true if there is something in the queue. i2pd-hardened: what came while the
+			// reader was busy with the last elements has been notified already and nobody heard
+			// it; it must not wait for the next element, or for one that comes after a timeout
 			bool Wait (int sec, int usec)
 			{
 				std::unique_lock<std::mutex> l(m_QueueMutex);
-				return m_NonEmpty.wait_for (l, std::chrono::seconds (sec) + std::chrono::milliseconds (usec)) != std::cv_status::timeout;
+				if (m_Queue.empty ())
+					m_NonEmpty.wait_for (l, std::chrono::seconds (sec) + std::chrono::milliseconds (usec));
+				return !m_Queue.empty ();
 			}
 
 			bool IsEmpty ()

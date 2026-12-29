@@ -13,7 +13,8 @@ TESTS = \
 	test-ratchet-reply-keys \
 	test-ratchet-order \
 	test-ratchet-talk \
-	test-leaseset-request
+	test-leaseset-request \
+	test-queue-wait
 
 ifneq (, $(findstring mingw, $(SYS))$(findstring windows-gnu, $(SYS))$(findstring cygwin, $(SYS)))
 	CXXFLAGS += -DWIN32_LEAN_AND_MEAN
@@ -96,6 +97,9 @@ test-ratchet-talk: test-ratchet-talk.cpp ratchet-peers.h $(LIBI2PD)
 	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $(filter-out %.h,$^) $(LDLIBS)
 
 test-leaseset-request: test-leaseset-request.cpp $(LIBI2PD)
+	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+test-queue-wait: test-queue-wait.cpp $(LIBI2PD)
 	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 run: $(TESTS)

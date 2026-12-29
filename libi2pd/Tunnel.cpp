@@ -612,6 +612,10 @@ namespace tunnel
 						if (!msg || msg->IsExpired (mts)) continue;
 						std::shared_ptr<TunnelBase> tunnel;
 						uint8_t typeID = msg->GetTypeID ();
+						// i2pd-hardened: followed by something that belongs to no tunnel, the
+						// last tunnel would keep what it has gathered until its next message
+						if (prevTunnel && typeID != eI2NPTunnelData && typeID != eI2NPTunnelGateway)
+							prevTunnel->FlushTunnelDataMsgs ();
 						switch (typeID)
 						{
 							case eI2NPTunnelData:
@@ -666,9 +670,13 @@ namespace tunnel
 							if (numMsgs < MAX_TUNNEL_MSGS_BATCH_SIZE && !m_Queue.IsEmpty ())
 								m_Queue.GetWholeQueue (msgs); // try more
 							else if (tunnel)
+							{
 								tunnel->FlushTunnelDataMsgs (); // otherwise flush last
+								prevTunnel = nullptr;
+							}
 						}
 					}
+					if (prevTunnel) prevTunnel->FlushTunnelDataMsgs (); // i2pd-hardened: the last messages were skipped
 				}
 
 				if (i2p::transport::transports.IsOnline())
