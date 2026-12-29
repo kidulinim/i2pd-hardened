@@ -16,3 +16,4 @@
 /test-new-session-replay
 /test-ratchet-sync
 /test-ratchet-reply-keys
+/test-leaseset-request

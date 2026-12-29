@@ -920,6 +920,7 @@ namespace client
 	bool LeaseSetDestination::SendLeaseSetRequest (const i2p::data::IdentHash& dest,
 		std::shared_ptr<const i2p::data::RouterInfo> nextFloodfill, std::shared_ptr<LeaseSetRequest> request)
 	{
+		if (!nextFloodfill) return false; // i2pd-hardened: RequestLeaseSet, when there is no other one to try
 		if (!request->replyTunnel || !request->replyTunnel->IsEstablished ())
 			request->replyTunnel = m_Pool->GetNextInboundTunnel (nullptr, nextFloodfill->GetCompatibleTransports (false)); // outbound from floodfill
 		if (!request->replyTunnel) LogPrint (eLogWarning, "Destination: Can't send LeaseSet request, no compatible inbound tunnels found");
