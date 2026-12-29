@@ -230,6 +230,7 @@ namespace tunnel
 			std::shared_ptr<InboundTunnel> GetNextInboundTunnel ();
 			std::shared_ptr<OutboundTunnel> GetNextOutboundTunnel ();
 			std::shared_ptr<TunnelPool> GetExploratoryPool () const { return m_ExploratoryPool; };
+			void SetExploratoryPoolForTest (std::shared_ptr<TunnelPool> pool) { m_ExploratoryPool = pool; }; // i2pd-hardened
 			std::shared_ptr<TunnelBase> GetTunnel (uint32_t tunnelID);
 			bool AddTunnel (std::shared_ptr<TunnelBase> tunnel);
 			void RemoveTunnel (uint32_t tunnelID);

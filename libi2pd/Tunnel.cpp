@@ -526,14 +526,20 @@ namespace tunnel
 		return nullptr;
 	}
 
+	// Asked for by a pool that has none of its own yet, to build its first tunnels through.
+	// i2pd-hardened: an exploratory one. A random one of all could be another
+	// destination's, and then the hop at the end of the new tunnel, or at its beginning, would
+	// learn that both belong to one router.
 	std::shared_ptr<InboundTunnel> Tunnels::GetNextInboundTunnel ()
 	{
-		return GetRandomTunnel (m_InboundTunnels);
+		auto tunnel = m_ExploratoryPool ? m_ExploratoryPool->GetNextInboundTunnel () : nullptr;
+		return tunnel ? tunnel : GetRandomTunnel (m_InboundTunnels);
 	}
 
 	std::shared_ptr<OutboundTunnel> Tunnels::GetNextOutboundTunnel ()
 	{
-		return GetRandomTunnel (m_OutboundTunnels);
+		auto tunnel = m_ExploratoryPool ? m_ExploratoryPool->GetNextOutboundTunnel () : nullptr;
+		return tunnel ? tunnel : GetRandomTunnel (m_OutboundTunnels);
 	}
 
 	std::shared_ptr<TunnelPool> Tunnels::CreateTunnelPool (int numInboundHops,
