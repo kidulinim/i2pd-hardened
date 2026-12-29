@@ -34,6 +34,7 @@ namespace client
 	const size_t I2CP_SESSION_BUFFER_SIZE = 4096;
 	const size_t I2CP_MAX_MESSAGE_LENGTH = 65535;
 	const size_t I2CP_MAX_SEND_QUEUE_SIZE = 1024*1024; // in bytes, 1M
+	const size_t I2CP_MAX_NUM_SESSIONS = 32768; // i2pd-hardened: half of all ids
 	const int I2CP_LEASESET_CREATION_TIMEOUT = 10; // in seconds
 	const int I2CP_DESTINATION_READINESS_CHECK_INTERVAL = 5; // in seconds
 	const int I2CP_SESSION_ACK_REQUEST_INTERVAL = 12100; // in milliseconds
@@ -171,6 +172,7 @@ namespace client
 			void Stop ();
 			void PostStop (); // stop from the server's thread
 			uint16_t GetSessionID () const { return m_SessionID; };
+			void SetSessionID (uint16_t sessionID) { m_SessionID = sessionID; }; // i2pd-hardened: by InsertSession
 			std::shared_ptr<const I2CPDestination> GetDestination () const { return m_Destination; };
 
 			// called from I2CPDestination
@@ -206,6 +208,7 @@ namespace client
 			void HandleI2CPMessageSent (const boost::system::error_code& ecode, std::size_t bytes_transferred);
 
 			void SendSessionStatusMessage (I2CPSessionStatus status);
+			void SendSessionStatusMessage (I2CPSessionStatus status, uint16_t sessionID);
 			void SendHostReplyMessage (uint32_t requestID, uint16_t sessionID, std::shared_ptr<const i2p::data::IdentityEx> identity);
 
 		private:
@@ -241,8 +244,8 @@ namespace client
 			auto& GetService () { return GetIOService (); };
 			bool IsSingleThread () const { return m_IsSingleThread; };
 
-			bool InsertSession (std::shared_ptr<I2CPSession> session);
-			void RemoveSession (uint16_t sessionID);
+			bool InsertSession (std::shared_ptr<I2CPSession> session); // gives it an id
+			void RemoveSession (uint16_t sessionID, const I2CPSession * session);
 			std::shared_ptr<I2CPSession> FindSessionByIdentHash (const i2p::data::IdentHash& ident) const;
 
 		private:

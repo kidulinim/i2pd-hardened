@@ -4,6 +4,7 @@ CXXFLAGS += -Wall -Wno-unused-parameter -Wextra -pedantic -O0 -g -std=c++20 -D_G
 INCFLAGS += -I../libi2pd
 
 LIBI2PD = ../libi2pd.a
+LIBI2PDCLIENT = ../libi2pdclient.a
 
 TESTS = \
 	test-http-merge_chunked test-http-req test-http-res test-http-url test-http-url_decode \
@@ -17,7 +18,8 @@ TESTS = \
 	test-queue-wait \
 	test-tunnel-build-path \
 	test-leaseset-publish \
-	test-router-info-age
+	test-router-info-age \
+	test-i2cp-session-id
 
 ifneq (, $(findstring mingw, $(SYS))$(findstring windows-gnu, $(SYS))$(findstring cygwin, $(SYS)))
 	CXXFLAGS += -DWIN32_LEAN_AND_MEAN
@@ -40,6 +42,10 @@ all: $(TESTS) run
 
 $(LIBI2PD):
 	@echo "Building libi2pd.a ..." && cd .. && $(MAKE) libi2pd.a
+
+# i2pd-hardened: without the torrents client, as the package (its libraries are not linked here)
+$(LIBI2PDCLIENT):
+	@echo "Building libi2pdclient.a ..." && cd .. && $(MAKE) libi2pdclient.a TORRENTS=no
 
 test-http-%: test-http-%.cpp $(LIBI2PD)
 	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
@@ -113,6 +119,9 @@ test-leaseset-publish: test-leaseset-publish.cpp $(LIBI2PD)
 
 test-router-info-age: test-router-info-age.cpp $(LIBI2PD)
 	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+test-i2cp-session-id: test-i2cp-session-id.cpp test-sock.h $(LIBI2PDCLIENT) $(LIBI2PD)
+	$(CXX) $(CXXFLAGS) $(NEEDED_CXXFLAGS) $(INCFLAGS) -I../libi2pd_client $(LDFLAGS) -o $@ $(filter-out %.h,$^) $(LDLIBS)
 
 run: $(TESTS)
 	@for TEST in $(TESTS); do echo Running $$TEST; ./$$TEST ; done

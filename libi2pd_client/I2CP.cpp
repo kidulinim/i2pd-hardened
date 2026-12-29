@@ -636,7 +636,7 @@ namespace client
 			m_SendQueue.CleanUp ();
 		if (m_SessionID != 0xFFFF)
 		{
-			m_Owner.RemoveSession (GetSessionID ());
+			m_Owner.RemoveSession (GetSessionID (), this);
 			LogPrint (eLogDebug, "I2CP: Session ", m_SessionID, " terminated");
 			m_SessionID = 0xFFFF;
 		}
@@ -718,7 +718,8 @@ namespace client
 
 	void I2CPSession::CreateSessionMessageHandler (const uint8_t * buf, size_t len)
 	{
-		RAND_bytes ((uint8_t *)&m_SessionID, 2);
+		// i2pd-hardened: the id comes from InsertSession, so a session that is refused has
+		// none, and one that is there keeps its own
 		auto identity = std::make_shared<i2p::data::IdentityEx>();
 		size_t offset = identity->FromBuffer (buf, len);
 		if (!offset)
@@ -774,14 +775,15 @@ namespace client
 				}
 				else
 				{
-					LogPrint (eLogError, "I2CP: Session already exists");
+					LogPrint (eLogError, "I2CP: Too many sessions");
+					m_Destination = nullptr;
 					SendSessionStatusMessage (eI2CPSessionStatusRefused);
 				}
 			}
 			else
 			{
 				LogPrint (eLogError, "I2CP: Session already exists");
-				SendSessionStatusMessage (eI2CPSessionStatusRefused); // refused
+				SendSessionStatusMessage (eI2CPSessionStatusRefused, 0xFFFF); // refused, not the one that is there
 			}
 		}
 		else
@@ -862,8 +864,13 @@ namespace client
 
 	void I2CPSession::SendSessionStatusMessage (I2CPSessionStatus status)
 	{
+		SendSessionStatusMessage (status, m_SessionID);
+	}
+
+	void I2CPSession::SendSessionStatusMessage (I2CPSessionStatus status, uint16_t sessionID)
+	{
 		uint8_t buf[3];
-		htobe16buf (buf, m_SessionID);
+		htobe16buf (buf, sessionID);
 		buf[2] = (uint8_t)status;
 		SendI2CPMessage (I2CP_SESSION_STATUS_MESSAGE, buf, 3);
 	}
@@ -1305,18 +1312,23 @@ namespace client
 	{
 		if (!session) return false;
 		std::lock_guard<std::mutex> l(m_SessionsMutex);
-		if (!m_Sessions.insert({session->GetSessionID (), session}).second)
-		{
-			LogPrint (eLogError, "I2CP: Duplicate session id ", session->GetSessionID ());
-			return false;
-		}
+		if (m_Sessions.size () >= I2CP_MAX_NUM_SESSIONS) return false;
+		// i2pd-hardened: a random id that nobody has. 0xFFFF means "no session"
+		uint16_t id;
+		do
+			RAND_bytes ((uint8_t *)&id, 2);
+		while (id == 0xFFFF || m_Sessions.count (id));
+		session->SetSessionID (id);
+		m_Sessions.emplace (id, session);
 		return true;
 	}
 
-	void I2CPServer::RemoveSession (uint16_t sessionID)
+	void I2CPServer::RemoveSession (uint16_t sessionID, const I2CPSession * session)
 	{
 		std::lock_guard<std::mutex> l(m_SessionsMutex);
-		m_Sessions.erase (sessionID);
+		auto it = m_Sessions.find (sessionID);
+		if (it != m_Sessions.end () && it->second.get () == session) // i2pd-hardened: not another's
+			m_Sessions.erase (it);
 	}
 
 	std::shared_ptr<I2CPSession> I2CPServer::FindSessionByIdentHash (const i2p::data::IdentHash& ident) const
